@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Privacy — SurakshaAI | Local-First Antivirus &amp; Firewall for Windows 10/11</title>
-<meta name="description" content="SurakshaAI privacy policy: local-first antivirus + firewall for Windows 10/11. Scam/link checker runs on-device, nothing is sent anywhere, personal files are never uploaded without explicit consent, no tracking, no ads.">
-<meta name="keywords" content="SurakshaAI privacy, local-first antivirus, on-device scam checker, no tracking, Windows 10, Windows 11, UPI scam checker India, Hindi">
+<title>Privacy — SurakshaAI | Local-First Antivirus &amp; Firewall for Windows, macOS, Linux, Ubuntu, Kali + Android/iOS PWA</title>
+<meta name="description" content="SurakshaAI privacy policy: local-first antivirus + firewall for Windows, macOS, Linux, Ubuntu, Kali + Android/iOS PWA. Scam/link checker runs on-device, nothing is sent anywhere, personal files are never uploaded without explicit consent, no tracking, no ads.">
+<meta name="keywords" content="SurakshaAI privacy, local-first antivirus, on-device scam checker, no tracking, Windows 10, Windows 11, macOS, Linux, Ubuntu, Kali Linux, Android, iOS, UPI scam checker India, Hindi">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://itspsr.github.io/suraksha-ai/privacy.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M50 5 L88 18 V48 C88 72 72 88 50 97 C28 88 12 72 12 48 V18 Z' fill='url(%23g)'/%3E%3Cpath d='M35 50 L46 61 L67 38' stroke='white' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -18,6 +18,14 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Privacy — SurakshaAI">
 <meta name="twitter:description" content="Local-first by design: on-device scam checking, no tracking, no ads.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SurakshaAI">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,7 +39,7 @@
     <div class="nav-links">
       <a href="index.html#features">Features</a>
       <a href="index.html#checker">Scam Checker</a>
-      <a href="index.html#download">Download</a>
+      <a href="index.html#install">Download</a>
       <a href="privacy.html">Privacy</a>
       <a href="https://github.com/itspsr/suraksha-ai">GitHub</a>
       <a class="btn btn-sponsor btn-sm" href="support.html">❤️ Sponsor</a>
@@ -41,13 +49,16 @@
 
 <main class="prose">
   <h1>Privacy — <span class="grad-text">Local-First, Always</span></h1>
-  <p class="updated">SurakshaAI v0.2.0 · Applies to this website and the SurakshaAI app</p>
+  <p class="updated">SurakshaAI v0.3.0 · Applies to this website and the SurakshaAI app</p>
   <p>SurakshaAI is a security tool. A security tool that quietly uploads your files, messages or browsing would defeat its own purpose — so the design rule is simple: <strong>your data stays on your device</strong>, and anything that could ever leave it is optional, minimal, and only with your explicit consent.</p>
 
   <h2>This Website</h2>
   <ul>
     <li><strong>No tracking, no analytics, no ads, no cookies</strong> set by us. The site is plain static HTML/CSS/JS with no external CDN dependencies.</li>
     <li><strong>The scam/link checker demo runs 100% in your browser.</strong> Nothing you type or paste is sent anywhere, stored, or logged. Close the tab and it is gone.</li>
+    <li><strong>PWA offline cache:</strong> a service worker caches this site's own pages/scripts/icons on your device so the checker and guides work offline. It never caches or sends your messages, screenshots or form entries.</li>
+    <li><strong>Emergency checklist progress</strong> is saved only in your browser's localStorage on your device — never sent anywhere. The complaint draft is generated on-device; it leaves your device only if you copy/share it yourself.</li>
+    <li><strong>Fake payment screenshot check</strong> reads the image file locally in your browser (metadata only). The image is never uploaded.</li>
     <li>The site is hosted on GitHub Pages; GitHub may log standard server access data (such as IP address) under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>. We do not receive or use that data for tracking.</li>
     <li>Outbound links (GitHub, Ko-fi, Buy Me a Coffee) go to those services, whose own privacy policies apply once you leave this site.</li>
   </ul>
@@ -57,7 +68,7 @@
     <li>Scan results, quarantine, activity log, firewall rules and settings are stored <strong>locally</strong> (SQLite on your machine).</li>
     <li>The SMS/WhatsApp scam checker and link checker analyse text <strong>on-device</strong> with local rules. Pasted messages are not uploaded.</li>
     <li>The password-strength checker computes locally; your password is <strong>never stored or sent</strong>.</li>
-    <li>SurakshaAI <strong>never auto-deletes</strong> files and <strong>never disables Windows Defender</strong>.</li>
+    <li>SurakshaAI <strong>never auto-deletes</strong> files and <strong>never disables Windows Defender / macOS XProtect</strong>.</li>
   </ul>
 
   <h2>Optional Cloud Checks (Off by Default Design)</h2>
@@ -66,13 +77,13 @@
   <h2>What We Never Do</h2>
   <ul>
     <li>No selling or sharing of personal data — we do not collect it in the first place.</li>
-    <li>No ads, no premium locks, no forced payment requests.</li>
+    <li>No ads, no locks on core safety features, no forced payment requests. (A Pro plan with family/convenience features is planned; core protection stays free.)</li>
     <li>No fake scans, dummy scores or invented threat counts.</li>
     <li>The AI explainer never follows instructions hidden inside a scanned file, email or page, and can never disable protection.</li>
   </ul>
 
   <h2>Honest Limits</h2>
-  <p>No security tool can guarantee complete protection, and a “no risk signals” checker result is not a guarantee that a link or message is safe. Keep Windows Defender and Windows itself updated. SurakshaAI is MIT-licensed open source, provided as-is without warranty — you can audit exactly what it does in the <a href="https://github.com/itspsr/suraksha-ai">source code</a>.</p>
+  <p>No security tool can guarantee complete protection, and a “no risk signals” checker result is not a guarantee that a link or message is safe. Keep Windows Defender / XProtect / Play Protect and your OS updated. SurakshaAI is MIT-licensed open source, provided as-is without warranty — you can audit exactly what it does in the <a href="https://github.com/itspsr/suraksha-ai">source code</a>.</p>
 
   <h2>Questions</h2>
   <p>Open an issue on <a href="https://github.com/itspsr/suraksha-ai/issues">GitHub</a> — please never paste OTPs, passwords or personal documents into an issue.</p>
@@ -86,13 +97,13 @@
           <svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><path d="M50 5 L88 18 V48 C88 72 72 88 50 97 C28 88 12 72 12 48 V18 Z" fill="url(#fg)"/><path d="M35 50 L46 61 L67 38" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           SurakshaAI
         </a>
-        <p style="color:var(--muted);font-size:.93rem;margin-top:10px">Free open-source AI antivirus + firewall companion for Windows 10/11. Local-first, honest by design.</p>
+        <p style="color:var(--muted);font-size:.93rem;margin-top:10px">Free open-source AI antivirus + firewall companion for Windows, macOS, Linux, Ubuntu, Kali + Android/iOS PWA. Local-first, honest by design.</p>
       </div>
       <div class="col">
         <h4>Project</h4>
         <a href="index.html#features">Features</a>
         <a href="index.html#checker">Scam Checker</a>
-        <a href="index.html#download">Download / Build</a>
+        <a href="index.html#install">Download / Build</a>
         <a href="privacy.html">Privacy</a>
         <a href="support.html">Support</a>
       </div>
@@ -115,5 +126,6 @@
   </div>
 </footer>
 
+<script src="pwa.js"></script>
 </body>
 </html>

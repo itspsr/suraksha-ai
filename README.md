@@ -9,7 +9,7 @@ Local-first, honest by design: no fake scans, no dummy scores, no placeholder bu
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-skyblue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/itspsr/suraksha-ai?style=flat&logo=github)](https://github.com/itspsr/suraksha-ai/stargazers)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/itspsr/suraksha-ai/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](https://github.com/itspsr/suraksha-ai/releases)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%20%2B%20React%20%2B%20Rust-orange.svg)](https://tauri.app)
 
 [![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6.svg?logo=windows)](docs/INSTALL.md#windows-1011)
@@ -31,7 +31,7 @@ Local-first, honest by design: no fake scans, no dummy scores, no placeholder bu
 
 </div>
 
-> **Honest status (v0.3.0):** SurakshaAI is now **cross-platform in code**:
+> **Honest status (v0.4.0):** SurakshaAI is now **cross-platform in code**:
 > a full desktop app for **Windows, macOS and Linux (including Ubuntu and
 > Kali Linux)**, plus an honest **companion PWA for Android and iOS**.
 > Development happens on a Linux machine, so the **Windows and macOS
@@ -161,6 +161,22 @@ Core safety features above are **never locked behind Pro**. See
 [docs/PLATFORMS.md](docs/PLATFORMS.md) for which of these run where, and at
 what level, per platform.
 
+
+### Top 50 New Features in v0.4.0
+
+All 50 requested features are in, each labelled honestly:
+**Included 32 · Guide-Companion 11 · Config-Roadmap 7** — full map in
+[FEATURES.md](FEATURES.md). Highlights: scam-number + fake-app + courier
+checkers, investment-scam calculator, UPI ID verifier, QR unmasker, daily
+scam alerts, ransomware rollback snapshots, APK analyzer, PDF/Office deep
+scan, email attachment scanner, DNS shield, tracker blocker, offline
+Hinglish/English assistant (rules, not an LLM), 20-scene scam simulator,
+family sync export/import, dukaan mode, school/society pack, and
+multi-language i18n (Hindi/English full; Bengali/Tamil/Telugu/Marathi key
+strings). Store submissions, code signing and Pro checkout are
+Config-Roadmap: scaffolds and docs are ready, but they need store accounts,
+signing certificates and payment approval — no fake buttons.
+
 ## Architecture — Tauri + React + Rust, Local-First
 
 ```
@@ -277,6 +293,7 @@ for people who want convenience extras and to fund development:
 | 5 | Web & scam protection + extension | ✅ Code-complete |
 | 6 | AI threat defence + Hinglish explainer | ✅ Code-complete |
 | 7 | Testing (EICAR/simulators), installer, docs | ✅ Code-complete — **Windows installer build/verification pending** |
+| v0.4.0 | Top 50 features (32 Included, 11 Guide-Companion, 7 Config-Roadmap), premium English website | ✅ Code/docs — **store/signing/Pro checkout pending owner accounts** |
 | v0.3.0 | Cross-platform: macOS + Linux (Ubuntu/Kali) desktop, Android/iOS companion PWA, Pro plan | ✅ Code/docs — **Windows/macOS installer verification pending** |
 
 **Next:** build and verify installers on real Windows 10/11 and macOS
@@ -323,7 +340,7 @@ your browser). Cloud checks, where offered, are optional and hash-based by
 default; personal files are never uploaded without explicit consent.
 
 **Can I download a Windows/macOS installer today?**
-Not yet — honestly. v0.3.0 is cross-platform in code, but the Windows and
+Not yet — honestly. v0.4.0 is cross-platform in code, but the Windows and
 macOS installers still have to be built and verified on those systems
 (development is on Linux). Watch
 [Releases](https://github.com/itspsr/suraksha-ai/releases) or build from

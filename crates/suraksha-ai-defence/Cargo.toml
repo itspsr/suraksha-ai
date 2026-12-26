@@ -1,6 +1,6 @@
 [package]
 name = "suraksha-ai-defence"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "SurakshaAI Agent 5: AI-phishing, prompt-injection, deepfake-flag heuristics and Hinglish explainer (on-device rules, no LLM)"
 license = "MIT"

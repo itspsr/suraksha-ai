@@ -12,13 +12,14 @@ import { recordFamilyCheck, type FamilyMember } from "./lib/family";
 import { FamilyScreen, VaultScreen } from "./components/FamilyVault";
 import { EmergencyScreen, GuidesScreen } from "./components/EmergencyGuides";
 import { CallShieldCard, ScreenshotCard, UsbCard, WifiCard } from "./components/FeatureCards";
+import Tools50 from "./Tools50";
 
-/* v0.3.0 — all phases code-complete + Top-10 family/scam features. Honesty rule stays: browser mode is a
+/* v0.4.0 — all phases + Top-50 code-complete + Top-10 family/scam features. Honesty rule stays: browser mode is a
    limited fallback and says so; real protection needs the Windows core
    service via Tauri. No fake scores: the health score is computed from
    real local states with the formula shown in Advanced mode. */
 
-type Screen = "dashboard" | "scan" | "realtime" | "firewall" | "web" | "ai" | "family" | "vault" | "emergency" | "guides" | "quarantine" | "reports" | "settings";
+type Screen = "dashboard" | "scan" | "realtime" | "firewall" | "web" | "ai" | "family" | "vault" | "emergency" | "guides" | "tools" | "quarantine" | "reports" | "settings";
 const NAV: { id: Screen; label: string; icon: typeof Shield }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "scan", label: "Scan", icon: ScanSearch },
@@ -30,6 +31,7 @@ const NAV: { id: Screen; label: string; icon: typeof Shield }[] = [
   { id: "vault", label: "Password Vault", icon: KeyRound },
   { id: "emergency", label: "Emergency", icon: Siren },
   { id: "guides", label: "Live Guides", icon: BookOpen },
+  { id: "tools", label: "Top-50 Tools", icon: BookOpen },
   { id: "quarantine", label: "Quarantine", icon: Vault },
   { id: "reports", label: "Reports", icon: FileBarChart },
   { id: "settings", label: "Settings", icon: SettingsIcon },
@@ -794,6 +796,7 @@ export default function App() {
             {screen === "emergency" && <EmergencyScreen log={log} />}
             {screen === "guides" && <GuidesScreen log={log} />}
 
+            {screen === "tools" && <Tools50 log={log} />}
             {screen === "quarantine" && (
               <>
                 <h1 className="text-2xl font-extrabold">Quarantine</h1>

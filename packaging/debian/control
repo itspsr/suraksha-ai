@@ -1,0 +1,19 @@
+Package: suraksha-ai
+Version: 0.4.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: SurakshaAI contributors <https://github.com/itspsr/suraksha-ai>
+Homepage: https://itspsr.github.io/suraksha-ai/
+Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1, librsvg2-2
+Recommends: clamav, ufw
+Description: SurakshaAI - free open-source scam and malware protection for India
+ SurakshaAI is a free, open-source, local-first protection app built for
+ Indian users: Hinglish scam checker for links, SMS/WhatsApp messages and
+ UPI QR payloads, fake-payment screenshot checks, Family Shield, password
+ vault, and desktop scan/firewall guidance. Core safety features are free
+ forever; checks run on-device and nothing is uploaded by default.
+ .
+ Honest limits: heuristics only, not a guarantee. Keep your OS protections
+ (and ClamAV definitions, if installed) up to date. SurakshaAI never
+ auto-deletes files; quarantine always needs your confirmation.

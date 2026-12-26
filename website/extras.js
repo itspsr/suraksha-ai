@@ -1,5 +1,5 @@
 /*
- * SurakshaAI website extras (v0.3.0) — all 100% on-device:
+ * SurakshaAI website extras (v0.4.0) — all 100% on-device:
  *  - Fake payment-screenshot metadata detector (no OCR, no upload)
  *  - Call-scam script checker + live-call guide hooks
  *  - Digital-arrest / courier interactive guide
@@ -71,38 +71,38 @@
     if (found.length) {
       signals.push({
         kind: "editing_software", weight: 3,
-        text: "File ke metadata me photo-editing software ka naam mila: " +
-              found.join(", ") + ". Asli payment screenshot me ye aam taur par nahi hota."
+        text: "Photo-editing software was found in the file metadata: " +
+              found.join(", ") + ". A genuine payment screenshot does not normally contain this."
       });
     }
 
     var chunks = pngChunks(bytes);
     if (chunks.length) {
-      facts.push("PNG file hai; chunks: " + chunks.join(", "));
+      facts.push("PNG file; chunks: " + chunks.join(", "));
       var textChunks = chunks.filter(function (c) {
         return c === "tEXt" || c === "iTXt" || c === "zTXt";
       });
       if (textChunks.length && !found.length) {
         signals.push({
           kind: "png_text_chunk", weight: 1,
-          text: "PNG me text/metadata chunk (" + textChunks.join(", ") +
-                ") hai — kuch editing tools ye chhodte hain, lekin kuch asli apps bhi."
+          text: "The PNG contains a text/metadata chunk (" + textChunks.join(", ") +
+                ") — some editing tools leave this behind, though some genuine apps do too."
         });
       }
       if (chunks.indexOf("tIME") !== -1) {
-        facts.push("PNG me tIME (last-modified) chunk hai.");
+        facts.push("The PNG contains a tIME (last-modified) chunk.");
       }
     }
 
     var isJpeg = bytes.length > 3 && bytes[0] === 0xFF && bytes[1] === 0xD8;
     if (isJpeg) {
-      facts.push("JPEG file hai.");
-      if (text.indexOf("exif") !== -1) facts.push("EXIF metadata maujud hai.");
+      facts.push("JPEG file.");
+      if (text.indexOf("exif") !== -1) facts.push("EXIF metadata is present.");
       if (text.indexOf("screenshot") === -1 && text.indexOf("android") === -1 &&
           text.indexOf("apple") === -1 && !found.length) {
         signals.push({
           kind: "jpeg_no_origin", weight: 1,
-          text: "JPEG me phone/app ka koi pehchan-wala metadata nahi mila — WhatsApp se aayi photo me bhi aisa hota hai, isliye ye akela saboot nahi hai."
+          text: "No phone/app-identifying metadata was found in the JPEG — this also happens with photos received via WhatsApp, so it is not proof on its own."
         });
       }
     }
@@ -116,14 +116,14 @@
       if (!isPhone && w < 2000) {
         signals.push({
           kind: "odd_dimensions", weight: 1,
-          text: "Dimensions (" + info.width + "×" + info.height +
-                ") kisi aam phone screenshot size se match nahi karte — crop/edit ki gayi image ho sakti hai."
+          text: "The dimensions (" + info.width + "×" + info.height +
+                ") do not match a common phone screenshot size — the image may have been cropped or edited."
         });
       }
       if (info.width > info.height) {
         signals.push({
           kind: "landscape", weight: 1,
-          text: "Image landscape (chaudi) hai — payment app screenshots aam taur par portrait (lambe) hote hain."
+          text: "The image is landscape (wide) — payment app screenshots are normally portrait (tall)."
         });
       }
     }
@@ -131,17 +131,17 @@
     if (/(edited|edit|fake|template|canva|picsart|photoshop)/.test(name)) {
       signals.push({
         kind: "filename", weight: 2,
-        text: "File ke naam me hi editing ka sanket hai: \"" + info.name + "\"."
+        text: "The file name itself hints at editing: \"" + info.name + "\"."
       });
     }
     if (/whatsapp|wa\d{4}/.test(name)) {
-      facts.push("Naam se lagta hai file WhatsApp se aayi hai — WhatsApp metadata hata deta hai, isliye metadata check yahan kamzor pad jata hai.");
+      facts.push("The name suggests the file came via WhatsApp — WhatsApp strips metadata, so the metadata check is weaker here.");
     }
     if (info.size && info.size < 15000) {
       signals.push({
         kind: "tiny_file", weight: 1,
-        text: "File bahut chhoti hai (" + Math.round(info.size / 1024) +
-              " KB) — asli full-screen screenshot aam taur par isse bada hota hai."
+        text: "The file is very small (" + Math.round(info.size / 1024) +
+              " KB) — a genuine full-screen screenshot is usually larger."
       });
     }
 
@@ -153,25 +153,25 @@
   /* ---------- Call-scam script checker ---------- */
   var CALL_PATTERNS = [
     { re: /(digital arrest|video call (par|pe) (raho|rehna|bana)|camera (on|band mat)|skype|whatsapp video)/i,
-      text: "“Digital arrest” / video call par rokne ki koshish — asli police/CBI aise video call par arrest nahi karti. Ye pakka scam pattern hai." },
+      text: "A “digital arrest” / attempt to keep you on a video call — real police/CBI officers never arrest anyone this way. This is a definite scam pattern." },
     { re: /\b(cbi|narcotics|customs|enforcement directorate|\bed\b|crime branch|cyber cell|trai|telecom department)\b/i,
-      text: "Caller khud ko CBI/customs/police/TRAI bata raha hai — asli agency phone par paise ya OTP kabhi nahi maangti." },
+      text: "The caller claims to be from the CBI, customs, police or TRAI — real agencies never ask for money or an OTP over the phone." },
     { re: /(parcel|courier|package).{0,60}(drugs|mdma|illegal|passport|aadhaar|sim card)/i,
-      text: "Courier/parcel me drugs ya illegal cheez ki kahani — classic FedEx/customs scam script hai." },
+      text: "A story about drugs or illegal items in a courier parcel — the classic FedEx/customs scam script." },
     { re: /(money laundering|kala dhan|hawala|account.{0,30}(illegal|fraud|freeze|band ho jayega))/i,
-      text: "Money-laundering / account freeze ki dhamki dekar daraya ja raha hai." },
+      text: "You are being frightened with money-laundering or account-freeze threats." },
     { re: /(kisi ko (mat|nahi) bata|ghar walo ko mat|secret|gupt|confidential rakh)/i,
-      text: "“Kisi ko mat batana” — secrecy ka pressure scammer ki sabse badi pehchan hai. Turant kisi apne ko batao." },
+      text: "“Tell no one” — pressure for secrecy is the biggest tell of a scammer. Tell someone you trust immediately." },
     { re: /(safe account|surakshit account|dusre account me (transfer|bhejo)|rbi account|verification ke liye (paise|transfer))/i,
-      text: "Paise “safe account” me transfer karne ko kaha ja raha hai — aisa koi official process nahi hota." },
+      text: "You are being asked to transfer money to a “safe account” — no such official process exists." },
     { re: /(anydesk|teamviewer|quicksupport|screen share|app download karo)/i,
-      text: "Remote-access app / screen-share maanga ja raha hai — isse phone ka pura control mil jata hai." },
+      text: "A remote-access app / screen share is being requested — that gives complete control of the phone." },
     { re: /\b(otp|pin|cvv|password)\b.{0,30}(bata|share|bhejo|do|enter)/i,
-      text: "OTP/PIN maanga ja raha hai — bank ya police kabhi nahi maangti." },
+      text: "An OTP/PIN is being requested — banks and police never ask for one." },
     { re: /(warrant|giraftari|arrest ho jayega|jail|case darj|fir ho)/i,
-      text: "Giraftari/warrant ki dhamki — dar paida karke turant faisla karwana scam technique hai." },
+      text: "Arrest/warrant threats — creating fear to force an instant decision is a scam technique." },
     { re: /(gift card|google play|itunes|bitcoin|crypto).{0,40}(kharid|bhejo|pay)/i,
-      text: "Gift card/crypto se payment — koi sarkari agency aise payment nahi leti." }
+      text: "Payment by gift card or crypto — no government agency accepts payment this way." }
   ];
 
   function checkCallScript(text) {
@@ -198,24 +198,24 @@
   function buildComplaintDraft(f) {
     f = f || {};
     var lines = [
-      "Cyber Fraud Complaint — Draft (cybercrime.gov.in / 1930 ke liye)",
+      "Cyber Fraud Complaint — Draft (for cybercrime.gov.in / 1930)",
       "--------------------------------------------------------------",
-      "Naam: " + (f.name || "—"),
+      "Name: " + (f.name || "—"),
       "Mobile: " + (f.mobile || "—"),
       "Bank / UPI app: " + (f.bank || "—"),
-      "Fraud ki date & time: " + (f.when || "—"),
-      "Nuksan ki rakam (₹): " + (f.amount || "—"),
-      "Scammer ka number / UPI ID / link: " + (f.suspect || "—"),
-      "Transaction ID / UTR (agar hai): " + (f.utr || "—"),
+      "Date and time of fraud: " + (f.when || "—"),
+      "Amount lost (₹): " + (f.amount || "—"),
+      "Scammer's number / UPI ID / link: " + (f.suspect || "—"),
+      "Transaction ID / UTR (if available): " + (f.utr || "—"),
       "",
-      "Kya hua (ghatna ka vivaran):",
+      "What happened (description of the incident):",
       f.story || "—",
       "",
-      "Maine bank ko suchit karke account/UPI block karne ka anurodh kiya hai.",
-      "Kripya rakam freeze karne aur jaanch me madad karein.",
+      "I have informed my bank and requested that the account/UPI be blocked.",
+      "Please help freeze the amount and investigate this matter.",
       "",
-      "Note: Ye draft SurakshaAI website par on-device bana hai. Submit karne",
-      "se pehle saari jaankari khud check kar lein. OTP/PIN kabhi share na karein."
+      "Note: This draft was generated on-device on the SurakshaAI website. Please",
+      "verify all details yourself before submitting. Never share an OTP or PIN."
     ];
     return lines.join("\n");
   }
@@ -223,48 +223,48 @@
   /* ---------- Digital arrest / courier guide data ---------- */
   var GUIDES = {
     "digital-arrest": {
-      title: "🚨 “Digital Arrest” call aa rahi hai?",
+      title: "🚨 Receiving a “digital arrest” call?",
       steps: [
-        "Sabse pehle: call kaat do. Asli police/CBI video call par “digital arrest” nahi karti — aisa koi kanoon hi nahi hai.",
-        "Paise, OTP, Aadhaar number — kuch mat do. Screen share / AnyDesk bilkul nahi.",
-        "Ghar me kisi apne ko turant batao. Scammer “kisi ko mat batao” isiliye kehta hai taaki tum akele daro.",
-        "Number block karo, screenshot/number note karo, aur Chakshu (sancharsaathi.gov.in) par report karo.",
-        "Agar paise chale gaye hain: turant 1930 par call karo aur bank ko bolkar account freeze karwao — pehla ghanta sabse important hai."
+        "First: hang up. Real police/CBI officers never conduct a “digital arrest” over a video call — no such law exists.",
+        "Give nothing: no money, no OTP, no Aadhaar number. Absolutely no screen sharing or AnyDesk.",
+        "Tell a family member immediately. The scammer says “tell no one” precisely so that you stay frightened and alone.",
+        "Block the number, note it down or screenshot it, and report it on Chakshu (sancharsaathi.gov.in).",
+        "If money has already gone: call 1930 immediately and ask your bank to freeze the account — the first hour matters most."
       ],
-      script: "Bolna hai toh bas itna bolo: “Main pehle apne bank aur parivaar se baat karunga. Aap apna naam, thana aur case number likh kar bhejo.” Asli officer mana nahi karega; scammer gussa hoga — wahi pehchan hai."
+      script: "If you say anything, say only this: “I will first speak to my bank and my family. Send me your name, police station and case number in writing.” A real officer will not refuse; a scammer will get angry — that is the tell."
     },
     "courier": {
-      title: "📦 Courier / parcel scam (FedEx-customs wala)",
+      title: "📦 Courier / parcel scam (the FedEx-customs script)",
       steps: [
-        "“Aapke parcel me drugs/passport mila” — ye scripted scam hai. Call kaat do.",
-        "Koi asli courier company police se jodkar paise nahi maangti, aur customs phone par fine UPI se nahi leta.",
-        "Parcel ki jaankari chahiye toh khud official courier website/app par tracking ID check karo — caller ke diye number/link par nahi.",
-        "Number block + Chakshu par report karo.",
-        "Paise diye hain toh turant 1930 + bank freeze."
+        "“Drugs or a passport were found in your parcel” — this is a scripted scam. Hang up.",
+        "No genuine courier company demands money by linking you to the police, and customs never collects a fine over UPI on a phone call.",
+        "If you need parcel information, check the tracking ID yourself on the courier's official website or app — never via the caller's number or link.",
+        "Block the number and report it on Chakshu.",
+        "If you have paid anything, call 1930 immediately and ask your bank for a freeze."
       ],
-      script: "“Maine koi parcel bheja hi nahi. Main khud courier company ke official number par call karke verify karunga.”"
+      script: "“I have not sent any parcel. I will verify this myself by calling the courier company's official number.”"
     },
     "bank-kyc": {
-      title: "🏦 Bank KYC / account band hone ki call",
+      title: "🏦 Bank KYC / account-closure call",
       steps: [
-        "Bank kabhi call karke OTP, PIN, CVV ya screen-share nahi maangta. Call kaat do.",
-        "KYC sach me pending hai ya nahi — khud bank ki official app kholo ya branch jao. Caller ke bheje link par click mat karo.",
-        "SMS me aaya link “sbi-kyc-verify” jaisa hai toh upar wale Scam Checker me daalkar check karo.",
-        "Number block karo, Chakshu par report karo.",
-        "Paise kate hain toh turant 1930 + bank ko call karke UPI/account block karwao."
+        "Banks never call to ask for an OTP, PIN, CVV or screen sharing. Hang up.",
+        "To check whether KYC is genuinely pending, open the bank's official app yourself or visit a branch. Never click a link the caller sent.",
+        "If an SMS link looks like “sbi-kyc-verify”, run it through the Scam Checker above.",
+        "Block the number and report it on Chakshu.",
+        "If money has been debited, call 1930 immediately and ask the bank to block your UPI/account."
       ],
-      script: "“Main khud bank branch jaakar KYC karwa lunga. Phone par OTP nahi dunga.”"
+      script: "“I will get my KYC done at the bank branch myself. I will not share an OTP over the phone.”"
     },
     "family-emergency": {
-      title: "👨‍👩‍👧 “Mummy/Papa, main musibat me hoon” — AI voice-clone call",
+      title: "👨‍👩‍👧 “Mum/Dad, I am in trouble” — AI voice-clone call",
       steps: [
-        "Ruko. AI se awaaz ki nakal aaj aasan hai — sirf awaaz par bharosa mat karo.",
-        "Call kaatkar usi apne ke asli saved number par khud call karo aur confirm karo.",
-        "Parivaar ke saath ek secret code-word rakho jo sirf ghar wale jaante hon — emergency call par pehle wahi poochho.",
-        "Paise bhejne se pehle dusre parivaar wale se bhi confirm karo.",
-        "Paise chale gaye toh turant 1930 + bank freeze."
+        "Pause. Cloning a voice with AI is easy today — never trust the voice alone.",
+        "Hang up and call that family member yourself on their real, saved number to confirm.",
+        "Agree on a secret family code word that only the household knows — ask for it first on any emergency call.",
+        "Before sending money, confirm with another family member as well.",
+        "If money has already gone, call 1930 immediately and ask the bank for a freeze."
       ],
-      script: "“Beta, pehle hamara code-word batao, phir baat karte hain.” Code-word na bata paye = call kaat do."
+      script: "“First tell me our code word, then we will talk.” If they cannot say it, hang up."
     }
   };
 
@@ -318,7 +318,7 @@
       });
       if (!file) {
         showResult(box, "suspicious",
-          "<strong>Pehle screenshot choose karo</strong> — file tumhare phone/PC se bahar nahi jayegi, check yahin browser me hota hai.");
+          "<strong>Please choose a screenshot first</strong> — the file never leaves your phone or PC; the check happens right here in your browser.");
         return;
       }
       file.arrayBuffer().then(function (buf) {
@@ -349,25 +349,25 @@
               : r.level === "suspicious" || manual.length === 1 ? "suspicious"
               : "suspicious"; // never green: absence of metadata != genuine
       var head = cls === "dangerous"
-        ? "🔴 Nakli hone ke strong sanket mile"
-        : "🟠 Pakka nahi kaha ja sakta — khud verify karo";
+        ? "🔴 Strong signs that this screenshot is fake"
+        : "🟠 Cannot be confirmed — verify it yourself";
       var html = "<div class=\"verdict\">" + head + "</div>";
       if (r.signals.length) {
         html += "<ul>" + r.signals.map(function (s) {
           return "<li>" + esc(s.text) + "</li>";
         }).join("") + "</ul>";
       } else {
-        html += "<ul><li>Metadata me editing ka koi sanket nahi mila — lekin WhatsApp jaise apps metadata hata dete hain, isliye ye screenshot ke asli hone ka saboot <strong>nahi</strong> hai.</li></ul>";
+        html += "<ul><li>No sign of editing was found in the metadata — but apps like WhatsApp strip metadata, so this is <strong>not</strong> proof that the screenshot is genuine.</li></ul>";
       }
       if (manual.length) {
-        html += "<p style=\"margin-top:10px\"><strong>Tumne khud ye gadbad dekhi:</strong></p><ul>" +
+        html += "<p style=\"margin-top:10px\"><strong>You noticed these warning signs yourself:</strong></p><ul>" +
           manual.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>";
       }
       if (r.facts.length) {
         html += "<p style=\"margin-top:10px;color:var(--faint);font-size:.88rem\">" +
           r.facts.map(esc).join(" · ") + "</p>";
       }
-      html += "<p class=\"advice\">Payment ka ek hi pakka saboot hai: apne bank/UPI app ki history ya bank ka SMS khud check karo. Screenshot dekhkar samaan/paise kabhi mat chhodo. Ye tool image ke andar ka text (OCR) nahi padhta aur koi guarantee nahi deta.</p>";
+      html += "<p class=\"advice\">There is only one reliable proof of payment: check your own bank/UPI app history or an SMS from your bank. Never hand over goods or money based on a screenshot. This tool does not read the text inside the image (no OCR) and offers no guarantee.</p>";
       showResult(box, cls, html);
     }
   }
@@ -381,9 +381,9 @@
       var r = checkCallScript(v);
       var cls = r.verdict === "Dangerous" ? "dangerous"
               : r.verdict === "Suspicious" ? "suspicious" : "safe";
-      var label = r.verdict === "Dangerous" ? "🔴 Dangerous — ye scam script lagti hai"
-                : r.verdict === "Suspicious" ? "🟠 Suspicious — savdhaan raho"
-                : "🟢 Koi known scam pattern nahi mila";
+      var label = r.verdict === "Dangerous" ? "🔴 Dangerous — this looks like a scam script"
+                : r.verdict === "Suspicious" ? "🟠 Suspicious — stay alert"
+                : "🟢 No known scam pattern found";
       var html = "<div class=\"score-row\"><span class=\"score-num\">" + r.score +
         "<small>/100</small></span><span class=\"verdict\">" + label + "</span></div>" +
         "<div class=\"score-bar\"><div class=\"score-fill\" style=\"width:" + r.score + "%\"></div></div>";
@@ -392,7 +392,7 @@
           return "<li>" + esc(x) + "</li>";
         }).join("") + "</ul>";
       }
-      html += "<p class=\"advice\">Call chal rahi hai toh abhi kaat do. Paise gaye hain toh turant <a href=\"tel:1930\">1930</a> par call karo. Ye rules-based check hai, guarantee nahi.</p>";
+      html += "<p class=\"advice\">If the call is still going on, hang up now. If money has gone, call <a href=\"tel:1930\">1930</a> immediately. This is a rules-based check, not a guarantee.</p>";
       showResult(box, cls, html);
     });
   }
@@ -405,9 +405,9 @@
       if (!g) return;
       out.innerHTML = "<h3>" + esc(g.title) + "</h3><ol>" +
         g.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
-        "</ol><div class=\"script\"><strong>Caller ko ye bolo:</strong><br>" +
+        "</ol><div class=\"script\"><strong>Say this to the caller:</strong><br>" +
         esc(g.script) + "</div>" +
-        "<p><a class=\"btn btn-emergency\" style=\"font-size:1.05rem;padding:14px\" href=\"tel:1930\">📞 Paise gaye? Turant 1930 call karo</a></p>";
+        "<p><a class=\"btn btn-emergency\" style=\"font-size:1.05rem;padding:14px\" href=\"tel:1930\">📞 Money gone? Call 1930 immediately</a></p>";
     }
     picker.querySelectorAll("button[data-guide]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -432,8 +432,8 @@
       boxes.forEach(function (b) { if (b.checked) done++; });
       var pct = boxes.length ? Math.round(done * 100 / boxes.length) : 0;
       if (fill) fill.style.width = pct + "%";
-      if (label) label.textContent = done + " / " + boxes.length + " steps ho gaye" +
-        (done === boxes.length && boxes.length ? " — bahut badhiya, ab complaint ka follow-up rakho. 💪" : "");
+      if (label) label.textContent = done + " / " + boxes.length + " steps completed" +
+        (done === boxes.length && boxes.length ? " — well done, now keep following up on the complaint. 💪" : "");
     }
     boxes.forEach(function (b) {
       if (saved[b.id]) b.checked = true;
@@ -467,7 +467,7 @@
     if (copyBtn && out) {
       copyBtn.addEventListener("click", function () {
         out.select();
-        var done = function () { copyBtn.textContent = "✅ Copy ho gaya"; };
+        var done = function () { copyBtn.textContent = "✅ Copied"; };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(out.value).then(done, function () {
             document.execCommand("copy"); done();
@@ -483,13 +483,328 @@
             .catch(function () {});
         } else if (navigator.clipboard) {
           navigator.clipboard.writeText(out.value);
-          shareBtn.textContent = "✅ Copy ho gaya — jahan chaho paste karo";
+          shareBtn.textContent = "✅ Copied — paste it wherever you need";
         }
       });
     }
   }
 
+
+  /* ================= v0.4.0 site wiring ================= */
+  function initTheme() {
+    var btn = el("theme-toggle");
+    function paint() {
+      var light = document.documentElement.getAttribute("data-theme") === "light";
+      if (btn) { btn.textContent = light ? "☀️" : "🌙"; btn.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme"); }
+    }
+    paint();
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("suraksha-theme", next); } catch (e) {}
+      paint();
+    });
+  }
+
+  function initNav() {
+    var btn = el("nav-toggle"), links = el("nav-links");
+    if (!btn || !links) return;
+    btn.addEventListener("click", function () {
+      var open = links.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+    links.querySelectorAll("a").forEach(function (a) {
+      a.addEventListener("click", function () {
+        links.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  function initReveal() {
+    var items = document.querySelectorAll(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      items.forEach(function (i) { i.classList.add("in"); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.08 });
+    items.forEach(function (i) { io.observe(i); });
+  }
+
+  function initCopyButtons() {
+    document.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = el(btn.getAttribute("data-copy"));
+        if (!target) return;
+        var text = target.textContent;
+        function done() {
+          var old = btn.textContent;
+          btn.textContent = "✅ Copied";
+          setTimeout(function () { btn.textContent = old; }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () {});
+        }
+      });
+    });
+  }
+
+  function initTop50() {
+    var grid = el("top50-grid"), search = el("top50-search"), empty = el("top50-empty");
+    if (!grid) return;
+    var cards = Array.prototype.slice.call(grid.querySelectorAll(".feature-card"));
+    var filter = "all";
+    function apply() {
+      var q = search ? search.value.trim().toLowerCase() : "";
+      var visible = 0;
+      cards.forEach(function (card) {
+        var okStatus = filter === "all" || card.getAttribute("data-status") === filter;
+        var okSearch = !q || (card.getAttribute("data-search") || "").indexOf(q) !== -1 ||
+          card.textContent.toLowerCase().indexOf(q) !== -1;
+        var show = okStatus && okSearch;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      if (empty) empty.hidden = visible !== 0;
+    }
+    document.querySelectorAll("[data-filter]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        filter = btn.getAttribute("data-filter");
+        document.querySelectorAll("[data-filter]").forEach(function (b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        apply();
+      });
+    });
+    if (search) search.addEventListener("input", apply);
+    apply();
+  }
+
+  function initI18n() {
+    if (typeof window === "undefined" || !window.SurakshaI18n) return;
+    var saved = null;
+    try { saved = localStorage.getItem("suraksha-lang"); } catch (e) {}
+    // Default visible copy is English unless the visitor previously chose
+    // another language in the switcher.
+    window.SurakshaI18n.buildSwitcher(document);
+    window.SurakshaI18n.apply(document, saved || "en");
+  }
+
+  function verdictClass(v) {
+    return v === "Dangerous" ? "dangerous" : v === "Suspicious" ? "suspicious" : "safe";
+  }
+  function verdictLabel(v) {
+    return v === "Dangerous" ? "🔴 Dangerous — likely a scam"
+      : v === "Suspicious" ? "🟠 Suspicious — be careful"
+      : "🟢 No risk signals found";
+  }
+  function renderAssessment(box, assessment, extraHtml, notes) {
+    if (!box || !assessment) return;
+    var html = "<div class=\"score-row\"><span class=\"score-num\">" + assessment.score +
+      "<small>/100</small></span><span class=\"verdict\">" + verdictLabel(assessment.verdict) + "</span></div>" +
+      "<div class=\"score-bar\"><div class=\"score-fill\" style=\"width:" + assessment.score + "%\"></div></div>";
+    if (extraHtml) html += extraHtml;
+    if (assessment.reasons && assessment.reasons.length) {
+      html += "<ul>" + assessment.reasons.map(function (r) {
+        return "<li>" + esc(r) + "</li>";
+      }).join("") + "</ul>";
+    }
+    if (notes && notes.length) {
+      html += notes.map(function (n) {
+        return "<p class=\"meta\">" + esc(n) + "</p>";
+      }).join("");
+    }
+    html += "<p class=\"advice\">Rules-based check, not a guarantee. Verify through official apps, websites and numbers.</p>";
+    showResult(box, verdictClass(assessment.verdict), html);
+  }
+  function needValue(input) {
+    if (!input || !input.value.trim()) { if (input) input.focus(); return null; }
+    return input.value.trim();
+  }
+
+  function initTools() {
+    var T = (typeof window !== "undefined") ? window.SurakshaTools : null;
+    if (!T) return;
+
+    // Daily scam alert
+    var alertTitle = el("tool-alert-title"), alertTip = el("tool-alert-tip"), alertBtn = el("tool-alert-btn");
+    function showAlert() {
+      var a = T.getDailyScamAlert(new Date());
+      if (alertTitle) alertTitle.textContent = a.title;
+      if (alertTip) alertTip.textContent = a.tip;
+    }
+    if (alertBtn) alertBtn.addEventListener("click", showAlert);
+    showAlert();
+
+    // Scam number checker
+    var numBtn = el("tool-number-btn");
+    if (numBtn) numBtn.addEventListener("click", function () {
+      var v = needValue(el("tool-number")); if (v === null) return;
+      var ctx = (el("tool-number-context") || {}).value || "";
+      var r = T.checkScamNumber(v, { context: ctx });
+      var meta = "<p class=\"meta\">Number: <strong>" + esc(r.normalized || v) + "</strong> · Type: " + esc(r.kind) + "</p>";
+      renderAssessment(el("tool-number-result"), r.assessment, meta, r.notes);
+    });
+
+    // Fake app detector
+    var appBtn = el("tool-app-btn");
+    if (appBtn) appBtn.addEventListener("click", function () {
+      var name = needValue(el("tool-app-name")); if (name === null) return;
+      var r = T.checkFakeApp({
+        name: name,
+        packageId: (el("tool-app-package") || {}).value || "",
+        developer: (el("tool-app-developer") || {}).value || "",
+        source: (el("tool-app-source") || {}).value || "store"
+      });
+      var meta = r.matchedBrand
+        ? "<p class=\"meta\">Matched brand: <strong>" + esc(r.matchedBrand) + "</strong>" +
+          (r.officialPackage ? " · official package" : " · package is NOT the official one") + "</p>"
+        : "";
+      renderAssessment(el("tool-app-result"), r.assessment, meta, r.notes);
+    });
+
+    // Investment / job offer calculator
+    var invBtn = el("tool-inv-btn");
+    if (invBtn) invBtn.addEventListener("click", function () {
+      var r = T.assessInvestmentOffer({
+        amountInr: Number((el("tool-inv-amount") || {}).value),
+        promisedTotalInr: Number((el("tool-inv-promised") || {}).value),
+        days: Number((el("tool-inv-days") || {}).value),
+        upfrontFeeInr: Number((el("tool-inv-fee") || {}).value) || 0,
+        guaranteed: !!(el("tool-inv-guaranteed") || {}).checked,
+        viaTelegramOrWhatsappGroup: !!(el("tool-inv-group") || {}).checked
+      });
+      var box = el("tool-inv-result");
+      if (!r.valid) {
+        showResult(box, "suspicious", "<div class=\"verdict\">Please enter all three numbers</div><p class=\"advice\">" + esc(r.verdict) + "</p>");
+        return;
+      }
+      var extra = "<p class=\"meta\">Promised profit: <strong>₹" + Math.round(r.profitInr).toLocaleString("en-IN") +
+        "</strong> (" + r.returnPercent.toFixed(1) + "% for the period) · Annualised: <strong>~" +
+        Math.round(r.annualisedSimplePercent).toLocaleString("en-IN") + "% per year</strong></p>" +
+        "<p class=\"advice\">" + esc(r.verdict) + "</p>";
+      renderAssessment(box, r.assessment, extra, r.redFlags);
+    });
+
+    // Courier / customs checker
+    var courierBtn = el("tool-courier-btn");
+    if (courierBtn) courierBtn.addEventListener("click", function () {
+      var v = needValue(el("tool-courier-text")); if (v === null) return;
+      var r = T.checkCourierScam(v);
+      var extra = (r.matchedPatterns && r.matchedPatterns.length)
+        ? "<p class=\"meta\">Matched patterns: " + r.matchedPatterns.map(esc).join(" · ") + "</p>" : "";
+      renderAssessment(el("tool-courier-result"), r.assessment, extra, [r.advice]);
+    });
+
+    // UPI ID verifier
+    var upiBtn = el("tool-upi-btn");
+    if (upiBtn) upiBtn.addEventListener("click", function () {
+      var v = needValue(el("tool-upi-id")); if (v === null) return;
+      var r = T.verifyUpiId(v, (el("tool-upi-name") || {}).value || "");
+      var checks = "<ul>" + (r.checklist || []).map(function (c) {
+        var mark = c.ok === true ? "✅" : c.ok === false ? "❌" : "👉";
+        return "<li>" + mark + " " + esc(c.label) + "</li>";
+      }).join("") + "</ul>";
+      renderAssessment(el("tool-upi-result"), r.assessment, checks, r.notes);
+    });
+
+    // QR unmasker
+    var qrBtn = el("tool-qr-btn");
+    if (qrBtn) qrBtn.addEventListener("click", function () {
+      var v = needValue(el("tool-qr-text")); if (v === null) return;
+      var r = T.unmaskQrPayload(v);
+      var details = Object.keys(r.details || {}).map(function (k) {
+        return "<p class=\"meta\">" + esc(k) + ": <strong>" + esc(String(r.details[k])) + "</strong></p>";
+      }).join("");
+      var extra = "<p class=\"advice\">" + esc(r.summary) + "</p>" + details;
+      renderAssessment(el("tool-qr-result"), r.assessment, extra, []);
+    });
+
+    // Offline assistant (+ Hindi voice)
+    var askBtn = el("tool-assistant-btn"), speakBtn = el("tool-assistant-speak");
+    var lastAnswer = "";
+    function ask() {
+      var q = needValue(el("tool-assistant-q")); if (q === null) return;
+      var r = T.askAssistant(q);
+      lastAnswer = r.answer;
+      showResult(el("tool-assistant-result"), "safe",
+        "<p class=\"advice\" style=\"margin-top:0\">" + esc(r.answer) + "</p>" +
+        "<p class=\"meta\">" + esc(r.disclaimer) + "</p>");
+    }
+    if (askBtn) askBtn.addEventListener("click", ask);
+    var qInput = el("tool-assistant-q");
+    if (qInput) qInput.addEventListener("keydown", function (e) { if (e.key === "Enter") ask(); });
+    if (speakBtn) speakBtn.addEventListener("click", function () {
+      if (!lastAnswer) { ask(); if (!lastAnswer) return; }
+      var r = T.speakHindi(lastAnswer);
+      if (!r.spoken && r.reason) {
+        showResult(el("tool-assistant-result"), "suspicious",
+          "<p class=\"advice\" style=\"margin-top:0\">" + esc(lastAnswer) + "</p><p class=\"meta\">" + esc(r.reason) + "</p>");
+      }
+    });
+
+    initSimulator(T);
+  }
+
+  function initSimulator(T) {
+    var meta = el("sim-meta"), msg = el("sim-message"), opts = el("sim-options"),
+        box = el("sim-result"), nextBtn = el("sim-next"), restartBtn = el("sim-restart");
+    if (!meta || !msg || !opts || !T.SCAM_SIMULATOR_SCENARIOS) return;
+    var scenarios = T.SCAM_SIMULATOR_SCENARIOS;
+    var idx = 0, answers = [];
+    function render() {
+      var sc = scenarios[idx];
+      meta.textContent = "Scenario " + (idx + 1) + " of " + scenarios.length + " · " + sc.channel;
+      msg.textContent = sc.message;
+      opts.innerHTML = "";
+      box.className = "result-box"; box.innerHTML = "";
+      if (nextBtn) nextBtn.hidden = true;
+      if (restartBtn) restartBtn.hidden = true;
+      sc.options.forEach(function (opt, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = opt;
+        b.addEventListener("click", function () { choose(i, b); });
+        opts.appendChild(b);
+      });
+    }
+    function choose(i, btn) {
+      var sc = scenarios[idx];
+      answers[idx] = i;
+      var correct = i === sc.correctIndex;
+      Array.prototype.forEach.call(opts.children, function (b, j) {
+        b.disabled = true;
+        if (j === sc.correctIndex) b.classList.add("correct");
+        else if (j === i) b.classList.add("wrong");
+      });
+      showResult(box, correct ? "safe" : "dangerous",
+        "<div class=\"verdict\">" + (correct ? "✅ Safest choice" : "🔴 That is the trap") + "</div>" +
+        "<p class=\"advice\">" + esc(sc.explanation) + "</p>");
+      if (idx < scenarios.length - 1) { if (nextBtn) nextBtn.hidden = false; }
+      else {
+        var score = T.scoreSimulator(answers);
+        meta.textContent = "Finished · " + score.correct + " / " + score.total + " correct (" + score.percent + "%)";
+        showResult(box, score.percent >= 70 ? "safe" : score.percent >= 50 ? "suspicious" : "dangerous",
+          "<div class=\"verdict\">" + (correct ? "✅ Safest choice" : "🔴 That is the trap") + "</div>" +
+          "<p class=\"advice\">" + esc(sc.explanation) + "</p>" +
+          "<p class=\"advice\">Your score: " + score.correct + "/" + score.total + " (" + score.percent + "%). " + esc(score.grade) + "</p>");
+        if (restartBtn) restartBtn.hidden = false;
+      }
+    }
+    if (nextBtn) nextBtn.addEventListener("click", function () { idx++; render(); });
+    if (restartBtn) restartBtn.addEventListener("click", function () { idx = 0; answers = []; render(); });
+    render();
+  }
+
   function init() {
+    initTheme(); initNav(); initReveal(); initCopyButtons(); initTop50();
+    initI18n(); initTools();
     initTabs(); initScreenshot(); initCallChecker(); initGuide(); initEmergency();
   }
   if (document.readyState === "loading") {

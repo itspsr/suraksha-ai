@@ -13,6 +13,7 @@
 //! is emitted until a validated model exists.
 
 pub mod clamav;
+pub mod features50;
 pub mod hash;
 pub mod heuristics;
 pub mod pe;

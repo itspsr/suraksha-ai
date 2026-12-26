@@ -1,6 +1,6 @@
 [package]
 name = "suraksha-scan"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "SurakshaAI Scan Engine: walker, hash/EICAR, ClamAV hook, YARA-style subset rules, heuristics, encrypted quarantine, signed updates, PE ML features. Reports Signals only; never auto-deletes."
 license = "MIT"

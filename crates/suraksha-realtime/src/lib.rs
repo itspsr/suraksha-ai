@@ -18,6 +18,7 @@
 //!   unreadable without elevation; those processes are reported name-only.
 
 pub mod canary;
+pub mod features50;
 pub mod config;
 pub mod hash;
 pub mod persistence;

@@ -53,14 +53,14 @@
     try {
       url = new URL(raw.trim());
     } catch (e) {
-      add("invalid_url", 40, 0.6, "Ye sahi web address nahi lag raha.");
+      add("invalid_url", 40, 0.6, "This does not look like a valid web address.");
       return evaluateRisk(signals);
     }
     var host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:") add("no_https", 45, 0.8, "Website HTTPS (taala 🔒) par nahi hai — password/OTP mat dalo.");
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add("ip_host", 70, 0.85, "Website ka naam nahi, seedha IP number hai — bank/company aise link nahi bhejti.");
-    if (host.indexOf("xn--") !== -1) add("punycode", 70, 0.85, "Domain me chhupa hua nakli akshar (punycode) hai — asli site jaisa dikhne ki koshish.");
-    if (url.username) add("at_trick", 75, 0.9, "Link me '@' wala trick hai — asli website '@' ke baad wali hai.");
+    if (url.protocol !== "https:") add("no_https", 45, 0.8, "This website is not on HTTPS (no padlock 🔒) — do not enter a password or OTP.");
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add("ip_host", 70, 0.85, "The link uses a raw IP number instead of a website name — banks and companies do not send links like this.");
+    if (host.indexOf("xn--") !== -1) add("punycode", 70, 0.85, "The domain hides look-alike characters (punycode) — an attempt to imitate a real website.");
+    if (url.username) add("at_trick", 75, 0.9, "The link uses the '@' trick — the real website is the part after the '@'.");
     var brands = ["sbi", "hdfc", "icici", "axis", "paytm", "phonepe", "gpay", "amazon", "flipkart", "irctc", "uidai", "aadhaar"];
     var official = {
       sbi: ["sbi.co.in", "onlinesbi.sbi"], hdfc: ["hdfcbank.com"], icici: ["icicibank.com"],
@@ -73,16 +73,16 @@
       var domains = official[b] || [];
       var isOfficial = domains.some(function (d) { return host === d || host.endsWith("." + d); });
       if (host.indexOf(b) !== -1 && !isOfficial) {
-        add("lookalike_brand", 85, 0.9, "Domain me '" + b + "' naam hai lekin ye uski official website nahi lagti — nakli (look-alike) site ho sakti hai.");
+        add("lookalike_brand", 85, 0.9, "The domain contains '" + b + "' but does not appear to be its official website — this may be a fake look-alike site.");
         break;
       }
     }
-    if ((host.match(/-/g) || []).length >= 3) add("many_hyphens", 35, 0.6, "Domain me bahut saare '-' hain — nakli sites me ye aam hai.");
+    if ((host.match(/-/g) || []).length >= 3) add("many_hyphens", 35, 0.6, "The domain contains many hyphens — a common trait of fake websites.");
     return evaluateRisk(signals);
   }
 
   /* Local, on-device scam-text heuristics. Rules only — no cloud, no AI claim.
-     English + Hindi/Hinglish patterns. */
+     English patterns, plus common transliterated scam phrasing. */
   function checkScamText(text) {
     var t = text.toLowerCase();
     var signals = [];
@@ -91,30 +91,30 @@
     };
 
     if (/\b(otp|one[- ]time password|pin|cvv)\b/.test(t) && /(share|bata|bhejo|send|enter|dalo|bataye|de do)/.test(t))
-      add("otp_request", 90, 0.9, "OTP/PIN maanga ja raha hai — bank ya koi bhi company kabhi OTP nahi maangti.");
+      add("otp_request", 90, 0.9, "An OTP/PIN is being requested — no bank or company ever asks for your OTP.");
     if (/(kyc|account (band|block|freeze|close)|khata band|sim band|bijli|electricity).{0,40}(turant|immediately|abhi|24 ghante|today|aaj hi)/.test(t) || /(turant|immediately).{0,40}(kyc|verify|update)/.test(t))
-      add("urgency_threat", 75, 0.8, "Dhamki + jaldi karne ka pressure hai — ye scam ka sabse common pattern hai.");
+      add("urgency_threat", 75, 0.8, "A threat combined with pressure to act fast — the most common scam pattern.");
     if (/(collect request|upi.{0,20}(approve|accept|pin)|paise (pane|milne) ke liye.{0,20}(pin|approve))/.test(t))
-      add("upi_collect", 85, 0.85, "UPI par paise *pane* ke liye PIN/approve kabhi nahi lagta — ye paise bhejne ki request lagti hai.");
+      add("upi_collect", 85, 0.85, "Receiving money on UPI never requires a PIN or approval — this looks like a request to send money.");
     if (/(lottery|inaam|prize|jeeta|won|gift).{0,40}(claim|fee|charge|bhejo|pay)/.test(t))
-      add("prize_fee", 80, 0.8, "Inaam/lottery ke naam par pehle paise maange ja rahe hain — classic advance-fee scam.");
+      add("prize_fee", 80, 0.8, "Money is being demanded upfront in the name of a prize or lottery — a classic advance-fee scam.");
     if (/(anydesk|teamviewer|screen share|quicksupport)/.test(t))
-      add("remote_access", 85, 0.85, "Remote-access app (AnyDesk/TeamViewer) install karne ko kaha ja raha hai — isse phone/PC ka control mil jata hai.");
+      add("remote_access", 85, 0.85, "You are being asked to install a remote-access app (AnyDesk/TeamViewer) — that hands over control of your phone or PC.");
     var urls = t.match(/https?:\/\/[^\s]+|www\.[^\s]+/g) || [];
     urls.forEach(function (u) {
       var a = checkUrl(u.indexOf("http") === 0 ? u : "https://" + u);
       a.signals.forEach(function (s) { signals.push(s); });
     });
     if (/(bit\.ly|tinyurl|cutt\.ly|rb\.gy|shorturl)/.test(t))
-      add("short_link", 55, 0.7, "Chhota (shortened) link hai — asli website chhupi hui hai, kholne se pehle check karo.");
+      add("short_link", 55, 0.7, "This is a shortened link — the real website is hidden. Check it before opening.");
     return evaluateRisk(signals);
   }
 
   /* ---------- UI wiring (demo only) ---------- */
   function verdictMeta(verdict) {
-    if (verdict === "Dangerous") return { cls: "dangerous", label: "🔴 Dangerous — Khatra hai", advice: "Is link/message par click, reply ya paise bilkul mat bhejo. Sender ko block/report karo." };
-    if (verdict === "Suspicious") return { cls: "suspicious", label: "🟠 Suspicious — Shak hai", advice: "Ruko aur pehle official app/website ya bank ke official number se khud verify karo. OTP/PIN kabhi mat do." };
-    return { cls: "safe", label: "🟢 No risk signals found", advice: "Is check me koi known scam pattern nahi mila — lekin ye safety ki guarantee nahi hai. Hamesha official app/website khud kholkar verify karo." };
+    if (verdict === "Dangerous") return { cls: "dangerous", label: "🔴 Dangerous — likely a scam", advice: "Do not click, reply or send any money. Block and report the sender." };
+    if (verdict === "Suspicious") return { cls: "suspicious", label: "🟠 Suspicious — be careful", advice: "Stop and verify first through the official app/website or the bank's official number. Never share an OTP or PIN." };
+    return { cls: "safe", label: "🟢 No risk signals found", advice: "No known scam pattern was found in this check — but that is not a guarantee of safety. Always verify by opening the official app or website yourself." };
   }
 
   function render(resultEl, assessment) {
@@ -156,9 +156,9 @@
     if (textBtn) textBtn.addEventListener("click", runText);
     if (urlInput) urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") runUrl(); });
 
-    // PWA share target (Android): WhatsApp/SMS se "Share → SurakshaAI"
-    // karne par ?text= / ?title= / ?url= yahan aata hai — prefill + auto-check.
-    // (iOS Safari share target support nahi karta; wahan message copy-paste karo.)
+    // PWA share target (Android): "Share -> SurakshaAI" from WhatsApp/SMS
+    // arrives here as ?text= / ?title= / ?url= — prefill + auto-check.
+    // (iOS Safari has no share target; copy and paste the message there.)
     try {
       if (typeof location !== "undefined" && location.search) {
         var params = new URLSearchParams(location.search);
@@ -182,7 +182,7 @@
           if (section && section.scrollIntoView) section.scrollIntoView();
         }
       }
-    } catch (e) { /* share params optional hain */ }
+    } catch (e) { /* share parameters are optional */ }
 
     document.querySelectorAll("[data-example]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -191,7 +191,7 @@
           urlInput.value = "http://sbi-kyc-verify-now.example-login.in";
           runUrl();
         } else {
-          textInput.value = "Aapka khata band ho jayega, turant KYC update karo aur OTP share karo. UPI collect request approve karke paise pao!";
+          textInput.value = "Your account will be closed. Update your KYC immediately and share the OTP. Approve the UPI collect request to receive your money!";
           runText();
         }
       });

@@ -22,6 +22,7 @@
 //! a rule is an explicit caller action.
 
 pub mod blocklist;
+pub mod features50;
 pub mod connections;
 pub mod exposure;
 pub mod rules;

@@ -1,6 +1,6 @@
 [package]
 name = "suraksha-firewall"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "SurakshaAI Firewall & Network agent: rules (netsh/Defender Firewall), malicious IP/domain blocklist, connection monitor, port exposure and Wi-Fi checks"
 license = "MIT"

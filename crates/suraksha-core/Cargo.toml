@@ -1,0 +1,8 @@
+[package]
+name = "suraksha-core"
+version = "0.1.0"
+edition = "2021"
+description = "SurakshaAI Brain: signal -> risk score / verdict / action"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

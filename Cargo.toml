@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/suraksha-core",
+    "crates/suraksha-scan",
+    "crates/suraksha-realtime",
+    "crates/suraksha-firewall",
+    "crates/suraksha-web",
+    "crates/suraksha-ai-defence",
+]
+# src-tauri is built with `npm run tauri build` on Windows (needs WebView2/MSVC);
+# it path-depends on these crates but is not a workspace member so that
+# `cargo test` for the core crates works on any OS.
+exclude = ["src-tauri"]
+

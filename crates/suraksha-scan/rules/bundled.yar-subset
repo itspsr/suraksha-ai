@@ -1,0 +1,53 @@
+// SurakshaAI bundled rules — YARA-style SUBSET (see src/rules.rs).
+// Not full YARA: no regex, modules, offsets, or filesize conditions.
+
+rule Eicar_Test_File_Content {
+    meta:
+        description = "EICAR anti-malware test file content"
+        severity = 90
+    strings:
+        $a = "EICAR"
+        $b = "ANTIVIRUS-TEST-FILE"
+        $c = { 45 49 43 41 52 2D 53 54 41 4E 44 41 52 44 }
+    condition:
+        all of them
+}
+
+rule Powershell_Download_And_Execute {
+    meta:
+        description = "PowerShell download-string combined with in-memory execution"
+        severity = 80
+    strings:
+        $a = "DownloadString" nocase
+        $b = "Invoke-Expression" nocase
+        $c = "IEX" nocase
+        $d = "Net.WebClient" nocase
+    condition:
+        ($a or $d) and ($b or $c)
+}
+
+rule Certutil_Download_Dropper {
+    meta:
+        description = "certutil used to download a payload (common dropper trick)"
+        severity = 75
+    strings:
+        $a = "certutil" nocase
+        $b = "-urlcache" nocase
+        $c = "bitsadmin" nocase
+        $d = "/transfer" nocase
+    condition:
+        ($a and $b) or ($c and $d)
+}
+
+rule Script_Encoded_Command {
+    meta:
+        description = "Encoded PowerShell command invocation"
+        severity = 65
+    strings:
+        $a = "powershell" nocase
+        $b = "-EncodedCommand" nocase
+        $c = "-enc " nocase
+        $d = "FromBase64String" nocase
+    condition:
+        $a and ($b or $c or $d)
+}

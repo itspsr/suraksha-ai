@@ -1,0 +1,16 @@
+[package]
+name = "suraksha-scan"
+version = "0.2.0"
+edition = "2021"
+description = "SurakshaAI Scan Engine: walker, hash/EICAR, ClamAV hook, YARA-style subset rules, heuristics, encrypted quarantine, signed updates, PE ML features. Reports Signals only; never auto-deletes."
+license = "MIT"
+
+[dependencies]
+suraksha-core = { path = "../suraksha-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+aes-gcm = "0.10"
+rand = "0.8"
+ed25519-dalek = "2"

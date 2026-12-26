@@ -1,0 +1,13 @@
+[package]
+name = "suraksha-ai-defence"
+version = "0.2.0"
+edition = "2021"
+description = "SurakshaAI Agent 5: AI-phishing, prompt-injection, deepfake-flag heuristics and Hinglish explainer (on-device rules, no LLM)"
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+suraksha-core = { path = "../suraksha-core" }
+
+[dev-dependencies]
+serde_json = "1"

@@ -156,6 +156,34 @@
     if (textBtn) textBtn.addEventListener("click", runText);
     if (urlInput) urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") runUrl(); });
 
+    // PWA share target (Android): WhatsApp/SMS se "Share → SurakshaAI"
+    // karne par ?text= / ?title= / ?url= yahan aata hai — prefill + auto-check.
+    // (iOS Safari share target support nahi karta; wahan message copy-paste karo.)
+    try {
+      if (typeof location !== "undefined" && location.search) {
+        var params = new URLSearchParams(location.search);
+        var sharedText = (params.get("text") || "").trim();
+        var sharedTitle = (params.get("title") || "").trim();
+        var sharedUrl = (params.get("url") || "").trim();
+        if (sharedUrl && !sharedText) {
+          urlInput.value = sharedUrl;
+          runUrl();
+        } else if (sharedText || sharedTitle) {
+          var combined = sharedText;
+          if (sharedTitle && sharedText.indexOf(sharedTitle) === -1) {
+            combined = sharedTitle + "\n" + sharedText;
+          }
+          if (sharedUrl && combined.indexOf(sharedUrl) === -1) {
+            combined = combined + "\n" + sharedUrl;
+          }
+          textInput.value = combined.trim();
+          runText();
+          var section = document.getElementById("checker");
+          if (section && section.scrollIntoView) section.scrollIntoView();
+        }
+      }
+    } catch (e) { /* share params optional hain */ }
+
     document.querySelectorAll("[data-example]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var kind = btn.getAttribute("data-example");

@@ -3,6 +3,8 @@
 //! Contract: docs/API_CONTRACTS.md. No agent acts on its own; only the
 //! Brain decides allow / warn / block / quarantine. Never auto-delete.
 
+pub mod platform;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

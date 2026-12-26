@@ -649,7 +649,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "suraksha-ai-defence"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -658,14 +658,14 @@ dependencies = [
 
 [[package]]
 name = "suraksha-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "suraksha-firewall"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -674,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "suraksha-realtime"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "notify",
  "serde",
@@ -685,7 +685,7 @@ dependencies = [
 
 [[package]]
 name = "suraksha-scan"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes-gcm",
  "ed25519-dalek",
@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "suraksha-web"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",

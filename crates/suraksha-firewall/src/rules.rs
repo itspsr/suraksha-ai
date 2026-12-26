@@ -1,12 +1,17 @@
-//! Per-app firewall rule model, JSON persistence, and pure generation of
-//! `netsh advfirewall` commands (Windows Defender Firewall).
+//! Per-app firewall rule model, JSON persistence, and pure per-OS command
+//! generation via `suraksha_core::platform`: `netsh advfirewall` (Windows
+//! Defender Firewall), `ufw`/`firewalld` (Linux), and a pf rule line +
+//! Application Firewall note (macOS — pf.conf is never edited silently).
 //!
 //! Execution is Windows-only and requires elevation; everywhere else
 //! [`apply_rule`]/[`delete_rule`] return
-//! [`FirewallError::Unsupported`] with the command that would run.
+//! [`FirewallError::Unsupported`] with the platform command/note that would
+//! apply, instead of pretending a privileged command ran. Generated
+//! commands are never executed in tests.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use suraksha_core::platform::{firewall_backend, OperatingSystem};
 
 use crate::{FirewallError, Result};
 
@@ -20,8 +25,26 @@ pub const SAFE_DEFAULTS: &str = "Safe defaults: Windows Defender Firewall ON for
     default policy silently — it only adds/removes named rules the user approved, which need \
     administrator rights on Windows.";
 
+/// Safe-default posture per OS (pure; testable for every branch).
+pub fn safe_defaults_description_for(os: OperatingSystem) -> &'static str {
+    match os {
+        OperatingSystem::Windows => SAFE_DEFAULTS,
+        OperatingSystem::Linux => "Safe defaults: ufw (Ubuntu/Kali/Debian) or firewalld enabled with inbound \
+            connections blocked/denied by default unless an explicit allow rule exists, outbound allowed \
+            by default. SurakshaAI never enables/disables the firewall or changes the default policy \
+            silently — it generates named port/address rules for the user to approve, which need \
+            root/sudo. ufw/firewalld cannot do per-application rules like Windows Defender Firewall.",
+        OperatingSystem::MacOs => "Safe defaults: macOS Application Firewall ON (inbound connections \
+            blocked unless an app is explicitly allowed; stealth mode recommended), Gatekeeper and \
+            XProtect left on. SurakshaAI never edits /etc/pf.conf or changes Application Firewall \
+            settings silently — pf rules are generated for review and need root (pfctl) to load.",
+        OperatingSystem::Other => "Safe defaults: keep this operating system's built-in firewall ON with \
+            inbound connections blocked by default. SurakshaAI does not manage an unknown firewall backend.",
+    }
+}
+
 pub fn safe_defaults_description() -> &'static str {
-    SAFE_DEFAULTS
+    safe_defaults_description_for(OperatingSystem::current())
 }
 
 /// Command that *would* set the recommended default policy. Generated only —
@@ -257,6 +280,186 @@ pub fn netsh_delete_command(rule: &FirewallRule) -> Result<Vec<String>> {
     ])
 }
 
+/// A firewall rule translated for one OS. `argv` is `None` when that OS
+/// honestly cannot express the rule (e.g. per-app block on ufw, or macOS
+/// where pf.conf must not be edited silently) — `note` then explains what
+/// the user can do instead. Nothing here is executed by generation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PlatformFirewallCommand {
+    pub os: OperatingSystem,
+    pub backend: &'static str,
+    pub argv: Option<Vec<String>>,
+    /// Equivalent command for the other common Linux backend (firewalld).
+    pub alternative_argv: Option<Vec<String>>,
+    pub note: String,
+    pub requires_elevation: bool,
+}
+
+impl PlatformFirewallCommand {
+    /// Display form: the argv if there is one, otherwise the honest note.
+    pub fn display(&self) -> String {
+        match &self.argv {
+            Some(argv) => netsh_command_string(argv),
+            None => self.note.clone(),
+        }
+    }
+}
+
+fn ufw_rule_spec(rule: &FirewallRule, delete: bool) -> Option<Vec<String>> {
+    // ufw/firewalld match port/address/protocol only — an app path alone
+    // cannot be expressed, so return None rather than a fake equivalent.
+    let port = match rule.direction {
+        Direction::In => rule.local_port.or(rule.remote_port),
+        Direction::Out => rule.remote_port.or(rule.local_port),
+    };
+    if rule.remote_address.is_none() && port.is_none() {
+        return None;
+    }
+    let mut cmd: Vec<String> = vec!["ufw".into()];
+    if delete {
+        cmd.push("delete".into());
+    }
+    cmd.push(match rule.action {
+        RuleAction::Allow => "allow".into(),
+        RuleAction::Block => "deny".into(),
+    });
+    cmd.push(rule.direction.netsh().into()); // ufw also uses in/out
+    if let Some(addr) = &rule.remote_address {
+        cmd.push(match rule.direction {
+            Direction::In => "from".into(),
+            Direction::Out => "to".into(),
+        });
+        cmd.push(addr.clone());
+    }
+    if let Some(port) = port {
+        cmd.push("port".into());
+        cmd.push(port.to_string());
+    }
+    if let Some(proto) = rule.protocol {
+        cmd.push("proto".into());
+        cmd.push(proto.netsh().to_ascii_lowercase());
+    }
+    Some(cmd)
+}
+
+fn firewalld_rule_command(rule: &FirewallRule, delete: bool) -> Option<Vec<String>> {
+    let port = match rule.direction {
+        Direction::In => rule.local_port.or(rule.remote_port),
+        Direction::Out => rule.remote_port.or(rule.local_port),
+    };
+    if rule.remote_address.is_none() && port.is_none() {
+        return None;
+    }
+    let mut rich = String::from("rule family=\"ipv4\"");
+    if let Some(addr) = &rule.remote_address {
+        let side = match rule.direction {
+            Direction::In => "source",
+            Direction::Out => "destination",
+        };
+        rich.push_str(&format!(" {side} address=\"{addr}\""));
+    }
+    if let Some(port) = port {
+        let proto = rule.protocol.map(|p| p.netsh().to_ascii_lowercase())
+            .unwrap_or_else(|| "tcp".into());
+        rich.push_str(&format!(" port port=\"{port}\" protocol=\"{proto}\""));
+    }
+    rich.push_str(match rule.action {
+        RuleAction::Allow => " accept",
+        RuleAction::Block => " reject",
+    });
+    Some(vec![
+        "firewall-cmd".into(),
+        "--permanent".into(),
+        format!("--{}-rich-rule={rich}", if delete { "remove" } else { "add" }),
+    ])
+}
+
+/// Pure pf rule line for macOS, for the user to review/add to a pf anchor.
+/// Generated only — SurakshaAI never writes /etc/pf.conf or runs pfctl.
+pub fn pf_rule_line(rule: &FirewallRule) -> Option<String> {
+    let port = match rule.direction {
+        Direction::In => rule.local_port.or(rule.remote_port),
+        Direction::Out => rule.remote_port.or(rule.local_port),
+    };
+    if rule.remote_address.is_none() && port.is_none() {
+        return None;
+    }
+    let mut line = format!(
+        "{} {}",
+        match rule.action { RuleAction::Allow => "pass", RuleAction::Block => "block" },
+        rule.direction.netsh()
+    );
+    if let Some(proto) = rule.protocol {
+        line.push_str(&format!(" proto {}", proto.netsh().to_ascii_lowercase()));
+    }
+    match (rule.direction, &rule.remote_address) {
+        (Direction::In, Some(addr)) => line.push_str(&format!(" from {addr}")),
+        (Direction::Out, Some(addr)) => line.push_str(&format!(" to {addr}")),
+        _ => {}
+    }
+    if let Some(port) = port {
+        line.push_str(&format!(" port {port}"));
+    }
+    Some(line)
+}
+
+fn platform_command(os: OperatingSystem, rule: &FirewallRule, delete: bool) -> Result<PlatformFirewallCommand> {
+    rule.validate()?;
+    let backend = firewall_backend(os);
+    let base = PlatformFirewallCommand {
+        os,
+        backend: backend.name,
+        argv: None,
+        alternative_argv: None,
+        note: String::new(),
+        requires_elevation: backend.requires_elevation,
+    };
+    Ok(match os {
+        OperatingSystem::Windows => PlatformFirewallCommand {
+            argv: Some(if delete { netsh_delete_command(rule)? } else { netsh_add_command(rule)? }),
+            note: "Windows Defender Firewall rule via netsh; needs administrator rights.".into(),
+            ..base
+        },
+        OperatingSystem::Linux => {
+            let argv = ufw_rule_spec(rule, delete);
+            let note = if argv.is_some() {
+                "Linux rule via ufw (firewalld equivalent in alternative_argv); needs root/sudo and is not run automatically. Per-application rules are not supported by ufw/firewalld.".into()
+            } else {
+                "ufw/firewalld cannot block/allow a single application by path like Windows Defender Firewall; add a port/address/protocol to this rule, or use the app's own network settings. No command was generated rather than faking an equivalent.".into()
+            };
+            PlatformFirewallCommand {
+                alternative_argv: firewalld_rule_command(rule, delete),
+                argv,
+                note,
+                ..base
+            }
+        }
+        OperatingSystem::MacOs => {
+            let note = match pf_rule_line(rule) {
+                Some(line) => format!(
+                    "macOS: review this pf rule line and add it to a pf anchor yourself, then load with `sudo pfctl -f /etc/pf.conf` — SurakshaAI never edits pf.conf silently. Per-app control is System Settings > Network > Firewall (Application Firewall). pf line: {line}"
+                ),
+                None => "macOS: per-app allow/block lives in System Settings > Network > Firewall (Application Firewall); pf (pfctl) matches port/address, not app paths, and SurakshaAI never edits /etc/pf.conf silently.".into(),
+            };
+            PlatformFirewallCommand { note, ..base }
+        }
+        OperatingSystem::Other => PlatformFirewallCommand {
+            note: backend.note.into(),
+            ..base
+        },
+    })
+}
+
+/// Pure: translate a rule-add for `os` (netsh / ufw+firewalld / pf note).
+pub fn platform_add_command(os: OperatingSystem, rule: &FirewallRule) -> Result<PlatformFirewallCommand> {
+    platform_command(os, rule, false)
+}
+
+/// Pure: translate a rule-delete for `os`.
+pub fn platform_delete_command(os: OperatingSystem, rule: &FirewallRule) -> Result<PlatformFirewallCommand> {
+    platform_command(os, rule, true)
+}
+
 /// Human-readable form of an argv, quoting arguments that contain spaces.
 /// For display/logging/`Unsupported` errors only — execution uses argv.
 pub fn netsh_command_string(argv: &[String]) -> String {
@@ -277,16 +480,41 @@ pub fn netsh_command_string(argv: &[String]) -> String {
         .join(" ")
 }
 
-/// Apply a rule to Windows Defender Firewall. Windows + elevation only.
+/// Apply a rule. Execution is Windows (netsh) + elevation only; on Linux /
+/// macOS this returns the platform command/note as `Unsupported` for the
+/// user to approve and run with sudo — privileged commands are never run
+/// silently or in tests.
 pub fn apply_rule(rule: &FirewallRule) -> Result<String> {
-    let argv = netsh_add_command(rule)?;
-    execute_netsh(&argv, "add firewall rule")
+    let cmd = platform_add_command(OperatingSystem::current(), rule)?;
+    execute_platform(&cmd, "add firewall rule")
 }
 
-/// Remove a rule from Windows Defender Firewall. Windows + elevation only.
+/// Remove a rule. Same execution policy as [`apply_rule`].
 pub fn delete_rule(rule: &FirewallRule) -> Result<String> {
-    let argv = netsh_delete_command(rule)?;
-    execute_netsh(&argv, "delete firewall rule")
+    let cmd = platform_delete_command(OperatingSystem::current(), rule)?;
+    execute_platform(&cmd, "delete firewall rule")
+}
+
+#[cfg(windows)]
+fn execute_platform(cmd: &PlatformFirewallCommand, action: &str) -> Result<String> {
+    match &cmd.argv {
+        Some(argv) => execute_netsh(argv, action),
+        None => Err(FirewallError::Unsupported {
+            action: format!("{action} via {}", cmd.backend),
+            command: cmd.display(),
+        }),
+    }
+}
+
+#[cfg(not(windows))]
+fn execute_platform(cmd: &PlatformFirewallCommand, action: &str) -> Result<String> {
+    Err(FirewallError::Unsupported {
+        action: format!(
+            "{action} via {} (generated for your approval; needs admin/root, not run automatically)",
+            cmd.backend
+        ),
+        command: cmd.display(),
+    })
 }
 
 #[cfg(windows)]
@@ -321,14 +549,6 @@ fn execute_netsh(argv: &[String], _action: &str) -> Result<String> {
             detail,
         })
     }
-}
-
-#[cfg(not(windows))]
-fn execute_netsh(argv: &[String], action: &str) -> Result<String> {
-    Err(FirewallError::Unsupported {
-        action: format!("{action} via Windows Defender Firewall (netsh)"),
-        command: netsh_command_string(argv),
-    })
 }
 
 /// Local JSON persistence for the rules we manage (the source of truth for
@@ -498,17 +718,67 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn apply_on_non_windows_is_honest_unsupported() {
+        // App-only rule: Linux/macOS cannot express it, so the error carries
+        // the honest platform note — never a fake netsh/ufw command, and no
+        // privileged command is executed.
         match apply_rule(&block_app()) {
-            Err(FirewallError::Unsupported { command, .. }) => {
-                assert!(command.starts_with("netsh advfirewall firewall add rule"));
-                assert!(command.contains("action=block"));
+            Err(FirewallError::Unsupported { action, command }) => {
+                assert!(action.contains("not run automatically"), "{action}");
+                assert!(
+                    command.contains("cannot block/allow a single application")
+                        || command.contains("Application Firewall"),
+                    "{command}"
+                );
             }
             other => panic!("expected Unsupported, got {other:?}"),
         }
     }
 
+    fn block_remote() -> FirewallRule {
+        let mut r = FirewallRule::for_app("Bad Host", r"C:\Bad\bad.exe", Direction::Out, RuleAction::Block);
+        r.app_path = None;
+        r.protocol = Some(Protocol::Tcp);
+        r.remote_port = Some(443);
+        r.remote_address = Some("203.0.113.0/24".into());
+        r
+    }
+
+    #[test]
+    fn platform_commands_per_os() {
+        let win = platform_add_command(OperatingSystem::Windows, &block_remote()).unwrap();
+        assert_eq!(win.argv.as_ref().unwrap()[0], "netsh");
+        assert!(win.requires_elevation);
+
+        let linux = platform_add_command(OperatingSystem::Linux, &block_remote()).unwrap();
+        assert_eq!(
+            linux.argv.as_ref().unwrap().join(" "),
+            "ufw deny out to 203.0.113.0/24 port 443 proto tcp"
+        );
+        let alt = linux.alternative_argv.as_ref().unwrap();
+        assert_eq!(alt[0], "firewall-cmd");
+        assert!(alt[2].contains("destination address=\"203.0.113.0/24\""), "{alt:?}");
+        assert!(alt[2].contains("reject"));
+        let linux_del = platform_delete_command(OperatingSystem::Linux, &block_remote()).unwrap();
+        assert_eq!(linux_del.argv.as_ref().unwrap()[..3].join(" "), "ufw delete deny");
+
+        let mac = platform_add_command(OperatingSystem::MacOs, &block_remote()).unwrap();
+        assert!(mac.argv.is_none(), "pf.conf must never be edited silently");
+        assert!(mac.note.contains("pfctl") && mac.note.contains("Application Firewall"));
+        assert_eq!(pf_rule_line(&block_remote()).unwrap(), "block out proto tcp to 203.0.113.0/24 port 443");
+
+        // App-only rule: honest None on Linux/macOS, real rule on Windows.
+        assert!(platform_add_command(OperatingSystem::Linux, &block_app()).unwrap().argv.is_none());
+        assert!(platform_add_command(OperatingSystem::MacOs, &block_app()).unwrap().argv.is_none());
+        assert!(platform_add_command(OperatingSystem::Windows, &block_app()).unwrap().argv.is_some());
+        let other = platform_add_command(OperatingSystem::Other, &block_remote()).unwrap();
+        assert!(other.argv.is_none() && other.note.contains("will not pretend"));
+    }
+
     #[test]
     fn safe_defaults_mention_inbound_block() {
+        for os in [OperatingSystem::Windows, OperatingSystem::Linux, OperatingSystem::MacOs] {
+            assert!(safe_defaults_description_for(os).contains("inbound"), "{os:?}");
+        }
         assert!(safe_defaults_description().contains("inbound"));
         assert_eq!(
             netsh_command_string(&netsh_default_policy_command()),

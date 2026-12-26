@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity, Bot, FileBarChart, Globe, LayoutDashboard, Moon, Radar, ScanSearch,
-  Settings as SettingsIcon, Shield, ShieldAlert, ShieldCheck, Sun, Trash2, Vault, Wifi, X,
+  Activity, BookOpen, Bot, FileBarChart, Globe, KeyRound, LayoutDashboard, Moon, Radar, ScanSearch,
+  Settings as SettingsIcon, Shield, ShieldAlert, ShieldCheck, Siren, Sun, Trash2, Users, Vault, Wifi, X,
 } from "lucide-react";
 import {
   checkQrPayload, checkScamText, checkUrl, evaluateRisk, parseUpiPayload,
   passwordStrength, type QrCheck, type RiskAssessment, type Signal,
 } from "./lib/risk";
+import { recordFamilyCheck, type FamilyMember } from "./lib/family";
+import { FamilyScreen, VaultScreen } from "./components/FamilyVault";
+import { EmergencyScreen, GuidesScreen } from "./components/EmergencyGuides";
+import { CallShieldCard, ScreenshotCard, UsbCard, WifiCard } from "./components/FeatureCards";
 
-/* v0.2.0 — all phases code-complete. Honesty rule stays: browser mode is a
+/* v0.3.0 — all phases code-complete + Top-10 family/scam features. Honesty rule stays: browser mode is a
    limited fallback and says so; real protection needs the Windows core
    service via Tauri. No fake scores: the health score is computed from
    real local states with the formula shown in Advanced mode. */
 
-type Screen = "dashboard" | "scan" | "realtime" | "firewall" | "web" | "ai" | "quarantine" | "reports" | "settings";
+type Screen = "dashboard" | "scan" | "realtime" | "firewall" | "web" | "ai" | "family" | "vault" | "emergency" | "guides" | "quarantine" | "reports" | "settings";
 const NAV: { id: Screen; label: string; icon: typeof Shield }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "scan", label: "Scan", icon: ScanSearch },
@@ -22,6 +26,10 @@ const NAV: { id: Screen; label: string; icon: typeof Shield }[] = [
   { id: "firewall", label: "Firewall", icon: Wifi },
   { id: "web", label: "Web Shield", icon: Globe },
   { id: "ai", label: "AI Shield", icon: Bot },
+  { id: "family", label: "Family Shield", icon: Users },
+  { id: "vault", label: "Password Vault", icon: KeyRound },
+  { id: "emergency", label: "Emergency", icon: Siren },
+  { id: "guides", label: "Live Guides", icon: BookOpen },
   { id: "quarantine", label: "Quarantine", icon: Vault },
   { id: "reports", label: "Reports", icon: FileBarChart },
   { id: "settings", label: "Settings", icon: SettingsIcon },
@@ -266,6 +274,8 @@ export default function App() {
   const prefs: Prefs = { ...DEFAULT_PREFS, ...prefsRaw };
   const setPrefs = (p: Prefs) => setPrefsRaw(p);
   const [pwCheckedAt, setPwCheckedAt] = useLocal<string | null>("suraksha.pwCheckedAt", null);
+  const [familyMembers, setFamilyMembers] = useLocal<FamilyMember[]>("suraksha.family.members", []);
+  const [msgMemberId, setMsgMemberId] = useState("");
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [coreStatus, setCoreStatus] = useState<string>(isTauri() ? "core service check ho raha hai…" : "browser mode — core service nahi hai");
   const [coreModules, setCoreModules] = useState<string[]>([]);
@@ -297,7 +307,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    log(`SurakshaAI v0.2.0 khula — ${isTauri() ? "Tauri (core service)" : "browser fallback mode"}.`);
+    log(`SurakshaAI v0.3.0 khula — ${isTauri() ? "Tauri (core service)" : "browser fallback mode"}.`);
     if (isTauri()) {
       tauriInvoke<{ version: string; os: string; core_modules_active: string[] }>("get_app_status")
         .then((s) => {
@@ -422,7 +432,7 @@ export default function App() {
 
   /* ---------- Reports ---------- */
   const reportObject = () => ({
-    app: "SurakshaAI", version: "0.2.0 (all phases code-complete)", generatedAt: new Date().toISOString(),
+    app: "SurakshaAI", version: "0.3.0 (all phases code-complete + Top-10 features)", generatedAt: new Date().toISOString(),
     mode: isTauri() ? "Tauri + core service" : "browser fallback (limited)",
     honestStatus: isTauri()
       ? `Core: ${coreStatus}. Windows Defender ON rakho.`
@@ -474,7 +484,7 @@ export default function App() {
           </div>
           <div>
             <div className="font-extrabold leading-none">SurakshaAI</div>
-            <div className="muted text-xs">सुरक्षा AI · v0.2.0</div>
+            <div className="muted text-xs">सुरक्षा AI · v0.3.0</div>
           </div>
         </div>
         {NAV.map(({ id, label, icon: Icon }) => (
@@ -521,13 +531,15 @@ export default function App() {
                       {health.score >= 80 ? <ShieldCheck className="text-emerald-500" /> : <ShieldAlert className="text-amber-500" />}
                       {health.score >= 80 ? "Setup theek hai" : "Kuch kamiyan hain"}
                     </h1>
-                    <p className="muted mt-1">v0.2.0 — saare phases code-complete hain. Ye score sirf <b>asal local checks</b> se banta hai
+                    <p className="muted mt-1">v0.3.0 — saare phases code-complete hain, Family Shield/Vault/Emergency/Guides ke saath. Ye score sirf <b>asal local checks</b> se banta hai
                       (settings, module availability, aakhri scan/check, password check) — koi nakli “protected” dawa nahi.
                       {isTauri() ? ` Core: ${coreStatus}.` : " Browser mode me real-time/firewall active nahi hain; uske liye Windows app chahiye."}</p>
                     <div className="flex gap-2 mt-4 flex-wrap">
                       <button className="btn btn-primary" onClick={() => go("scan")}><ScanSearch size={17} /> Scan Now</button>
                       <button className="btn btn-ghost" onClick={() => go("web")}>Link / message / UPI check</button>
                       <button className="btn btn-ghost" onClick={() => go("ai")}>AI Shield check</button>
+                      <button className="btn btn-ghost" onClick={() => go("family")}>👨‍👩‍👧 Family Shield</button>
+                      <button className="btn btn-ghost" style={{ color: "#ef4444" }} onClick={() => go("emergency")}>🆘 Emergency (1930)</button>
                     </div>
                   </div>
                 </div>
@@ -551,7 +563,7 @@ export default function App() {
                   </div>
                 )}
 
-                <h2 className="font-bold mt-7 mb-3">Protection modules (v0.2.0 · all phases code-complete)</h2>
+                <h2 className="font-bold mt-7 mb-3">Protection modules (v0.3.0 · all phases code-complete)</h2>
                 <div className="grid sm:grid-cols-2 gap-3">
                   {MODULES.map((m) => (
                     <div key={m.agent} className="glass p-4">
@@ -633,6 +645,7 @@ export default function App() {
                     <button className="btn btn-ghost" aria-label="Remove" onClick={() => { setQueue(queue.filter((x) => x.id !== q.id)); log(`Queued ${q.kind} scan hataya.`); }}><Trash2 size={15} /></button>
                   </div>
                 ))}
+                <UsbCard log={log} />
                 {advanced && <p className="muted text-sm mt-4">Advanced: core detection layers — SHA-256 hash DB, ClamAV signatures, YARA rules, heuristics, ONNX ML (PE static features). Quarantine encrypted, auto-delete kabhi nahi.</p>}
               </>
             )}
@@ -644,10 +657,13 @@ export default function App() {
                 toggle={{ label: "Real-time protection", desc: "Core service is preference ko lagu karta hai.", value: prefs.realtime, onChange: (v) => { setPrefs({ ...prefs, realtime: v }); log(`Real-time preference: ${v ? "ON" : "OFF"}`); } }} />
             )}
             {screen === "firewall" && (
+              <>
               <ModuleScreen title="Firewall" tauri={isTauri()}
                 desc="Windows Filtering Platform / Defender Firewall par per-app allow/block rules, inbound protection aur safe defaults. Known malicious IP/domain blocklist, live connection monitor, port exposure aur Wi-Fi security check."
                 status={isTauri() ? "code-complete · core service ke saath chalta hai" : "code-complete · browser me active nahi — Windows core service chahiye. Abhi Windows Firewall hi kaam kar raha hai."}
                 toggle={{ label: "Firewall protection", desc: "Core service is preference ko lagu karta hai.", value: prefs.firewall, onChange: (v) => { setPrefs({ ...prefs, firewall: v }); log(`Firewall preference: ${v ? "ON" : "OFF"}`); } }} />
+              <WifiCard isTauri={isTauri()} />
+              </>
             )}
 
             {screen === "web" && (
@@ -668,8 +684,29 @@ export default function App() {
                 </div>
                 <div className="glass p-5 mt-4">
                   <div className="font-semibold mb-2">💬 SMS / WhatsApp / email message check karo</div>
+                  <p className="muted text-sm mb-2">WhatsApp me message ko dabakar <b>Copy</b> karo aur yahan paste karo (ya forward karke apne paas bhejo, phir copy karo).
+                    Sach ye hai: app tumhare WhatsApp/SMS khud nahi padh sakta — iOS/Android sandbox rokta hai, isliye paste karna hi asal tareeka hai.</p>
                   <textarea className="input" rows={4} placeholder="Shak wala message yahan paste karo…" value={text} onChange={(e) => setText(e.target.value)} />
-                  <button className="btn btn-primary mt-3" onClick={() => { if (!text.trim()) return; const r = checkScamText(text); setTextResult(r); record("message-check", "Message check", r); }}>Check karo</button>
+                  {familyMembers.length > 0 && (
+                    <select className="input mt-2" value={msgMemberId} onChange={(e) => setMsgMemberId(e.target.value)} aria-label="Ye message kiske liye check ho raha hai">
+                      <option value="">Ye check mere liye hai</option>
+                      {familyMembers.map((m) => <option key={m.id} value={m.id}>Ye check {m.name} ke liye hai (Family Shield me jud jayega)</option>)}
+                    </select>
+                  )}
+                  <button className="btn btn-primary mt-3" onClick={() => {
+                    if (!text.trim()) return;
+                    const r = checkScamText(text);
+                    setTextResult(r);
+                    const member = familyMembers.find((m) => m.id === msgMemberId);
+                    if (member) {
+                      setFamilyMembers(recordFamilyCheck(familyMembers, member.id, {
+                        at: new Date().toISOString(), kind: "message-check", score: r.score, verdict: r.verdict,
+                      }));
+                      record("family-check", `Family check (${member.name})`, r);
+                    } else {
+                      record("message-check", "Message check", r);
+                    }
+                  }}>Check karo</button>
                   {textResult && <VerdictCard r={textResult} showExplain />}
                   <p className="muted text-xs mt-3">OTP/PIN/CVV kisi ko mat do — bank kabhi nahi maangta. Shak ho to 1930 par call karo ya cybercrime.gov.in par report karo.</p>
                 </div>
@@ -699,6 +736,8 @@ export default function App() {
                     </>
                   )}
                 </div>
+                <ScreenshotCard log={log} record={record} />
+                <CallShieldCard log={log} record={record} goGuides={() => go("guides")} />
               </>
             )}
 
@@ -747,6 +786,13 @@ export default function App() {
                 </div>
               </>
             )}
+
+            {screen === "family" && (
+              <FamilyScreen members={familyMembers} setMembers={setFamilyMembers} log={log} record={record} />
+            )}
+            {screen === "vault" && <VaultScreen log={log} />}
+            {screen === "emergency" && <EmergencyScreen log={log} />}
+            {screen === "guides" && <GuidesScreen log={log} />}
 
             {screen === "quarantine" && (
               <>
@@ -803,7 +849,7 @@ export default function App() {
                     <button className="btn btn-ghost" onClick={privacyCleaner}>Temp locations dekho</button>
                     <button className="btn btn-ghost" onClick={() => askConfirm({
                       title: "Local data saaf karein?",
-                      body: "History, activity, queue, quarantine records aur preferences is device se hat jayenge. Ye wapas nahi aayega.",
+                      body: "History, activity, queue, quarantine records, preferences, Family Shield data aur Password Vault (encrypted) — sab is device se hat jayega. Ye wapas nahi aayega.",
                       confirmLabel: "Haan, saaf karo",
                       onConfirm: () => { localStorage.clear(); setActivity([]); setQueue([]); setHistory([]); setQuarantine([]); log("Local data saaf kiya gaya."); },
                     })}><Trash2 size={15} /> Apna local data saaf karo</button>
@@ -847,7 +893,7 @@ export default function App() {
                   <div className="font-semibold">Local data</div>
                   <p className="muted text-sm">Preferences, activity, history aur scan queue isi device par hain.</p>
                   <button className="btn btn-ghost mt-3" onClick={() => askConfirm({
-                    title: "Sab local data saaf karein?", body: "History, activity, queue aur preferences hat jayenge — wapas nahi aayenge.",
+                    title: "Sab local data saaf karein?", body: "History, activity, queue, preferences, Family Shield data aur Password Vault (encrypted) — sab hat jayega, wapas nahi aayega.",
                     confirmLabel: "Haan, saaf karo",
                     onConfirm: () => { localStorage.clear(); setActivity([]); setQueue([]); setHistory([]); setQuarantine([]); log("Local data saaf kiya gaya."); },
                   })}>

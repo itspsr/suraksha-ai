@@ -1,4 +1,4 @@
-//! SurakshaAI Tauri shell (v0.2.0, all phases code-complete).
+//! SurakshaAI Tauri shell (v0.3.0, cross-platform + Top-10 features).
 //!
 //! IPC surface: status, Brain scoring, scan, quarantine, temp locations.
 //! Rules that never bend: Defender stays on, scanning never deletes or
@@ -136,7 +136,7 @@ fn quarantine_delete(id: String, confirmed: bool) -> Result<String, String> {
 }
 
 /// Temp/cache locations with sizes for the privacy cleaner. Listing only —
-/// deletion is a separate, user-confirmed action (not in v0.2.0 IPC).
+/// deletion is a separate, user-confirmed action (not in v0.3.0 IPC).
 #[tauri::command]
 fn list_temp_locations() -> Vec<String> {
     let mut out = Vec::new();

@@ -19,6 +19,7 @@ pub mod pe;
 pub mod quarantine;
 pub mod rules;
 pub mod update;
+pub mod usb;
 
 use heuristics::ArchiveLimits;
 use serde::{Deserialize, Serialize};
@@ -400,31 +401,27 @@ fn read_capped(path: &Path, cap: usize) -> std::io::Result<Vec<u8>> {
     Ok(buf)
 }
 
-/// Quick-scan hotspots per OS: Downloads, Desktop, temp, startup-ish dirs.
-/// Only paths that exist are returned.
+/// Quick-scan hotspots per OS: Downloads/Desktop/Documents plus that OS's
+/// user persistence folder (Startup / LaunchAgents / autostart + systemd
+/// user units), via `suraksha_core::platform`. Only paths that exist are
+/// returned.
 pub fn quick_scan_hotspots() -> Vec<PathBuf> {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    let home = std::env::var_os("USERPROFILE")
+    let os = suraksha_core::platform::OperatingSystem::current();
+    let home = std::env::var_os(os.home_env_var())
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from);
-    if let Some(home) = &home {
-        for sub in ["Downloads", "Desktop", "Documents"] {
-            candidates.push(home.join(sub));
+    let mut candidates = suraksha_core::platform::quick_scan_hotspots(os, home.as_deref());
+    if cfg!(windows) {
+        // Env-var locations can differ from the home-derived path (roaming
+        // profiles); include both, dedup below handles overlap.
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            candidates.push(
+                PathBuf::from(&appdata)
+                    .join(r"Microsoft\Windows\Start Menu\Programs\Startup"),
+            );
         }
-        if cfg!(windows) {
-            if let Some(appdata) = std::env::var_os("APPDATA") {
-                candidates.push(
-                    PathBuf::from(&appdata)
-                        .join(r"Microsoft\Windows\Start Menu\Programs\Startup"),
-                );
-            }
-            if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-                candidates.push(PathBuf::from(local).join("Temp"));
-            }
-        } else if cfg!(target_os = "macos") {
-            candidates.push(home.join("Library/LaunchAgents"));
-        } else {
-            candidates.push(home.join(".config/autostart"));
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            candidates.push(PathBuf::from(local).join("Temp"));
         }
     }
     candidates.push(std::env::temp_dir());

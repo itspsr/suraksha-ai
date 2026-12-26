@@ -84,6 +84,12 @@ export function checkScamText(text: string): RiskAssessment {
     add("job_task_fraud", 85, 0.85, "Job/task ke naam par pehle deposit ya fee, ya roz ki pakki kamai ka waada — ye task-fraud pattern hai. Asli naukri paise nahi maangti.");
   if (/(stock tip|trading group|investment group|whatsapp group|telegram group|share market|ipo allotment|nivesh|निवेश).{0,70}(join|guaranteed|return|profit|double|deposit|app download)/.test(t) || /(guaranteed return|pakka munafa|paisa double|पैसा डबल|गारंटी.*रिटर्न|double money)/.test(t))
     add("investment_group", 85, 0.85, "Investment/trading group me guaranteed return ya paisa double ka waada hai — SEBI-registered salahkar bhi return ki guarantee nahi de sakta.");
+  if (/(trai|telecom regulatory|sim (band|block|deactivat)|number (band|block) ho|mobile number.{0,30}(band|disconnect))/.test(t) && /(turant|abhi|2 ghante|24 ghante|press 9|9 dabao|officer se baat|verify)/.test(t))
+    add("trai_sim_threat", 88, 0.88, "TRAI/SIM band karne ki dhamki wala pattern hai — TRAI aam logo ko SIM band karne ki call nahi karta. Call kaato, number Chakshu (sancharsaathi.gov.in) par report karo.");
+  if (/(bank (officer|manager|se bol|ki taraf)|main.{0,20}bank se|reserve bank|rbi officer)/.test(t) && /(otp|pin|cvv|card number|kyc|account (band|freeze|block)|reward point)/.test(t))
+    add("bank_officer_call", 90, 0.9, "Bank officer bankar OTP/PIN/CVV ya KYC ki jaankari maangi ja rahi hai — bank kabhi phone par ye nahi maangta. Call kaato, card ke peeche wale number par khud call karo.");
+  if (/(call forward|forwarding (on|activate|chalu)|\*21\*|##002#)/.test(t))
+    add("call_forwarding_trick", 85, 0.85, "Call forwarding chalu karne ko kaha ja raha hai — isse tumhari calls/OTP thag ke paas jayengi. Aisa code kabhi mat dalo.");
   const urls = t.match(/https?:\/\/[^\s]+|www\.[^\s]+/g) ?? [];
   for (const u of urls) {
     const a = checkUrl(u.startsWith("http") ? u : `https://${u}`);
@@ -269,4 +275,30 @@ export function checkQrPayload(text: string): QrCheck {
     return { kind: "url", assessment: checkUrl(t.startsWith("www.") ? `https://${t}` : t) };
   }
   return { kind: "text", assessment: checkScamText(t) };
+}
+
+/**
+ * Call Scam Shield: analyse a pasted caller script / what the caller said.
+ * This does NOT listen to or intercept calls — no app/browser can do that
+ * honestly here. It reuses the scam-text Brain plus call-specific patterns
+ * (stay-on-line, secrecy, video-call custody, press-a-key routing).
+ */
+export function checkCallScript(text: string): RiskAssessment {
+  const t = text.toLowerCase();
+  const extra: Signal[] = [];
+  const add = (kind: string, severity: number, confidence: number, evidence: string) =>
+    extra.push({ agent: "web", kind, severity, confidence, evidence, targetKind: "text" });
+  if (/(call (mat kaato|disconnect mat|cut mat)|line par (raho|bane raho)|stay on (the )?(line|call)|phone mat rakho)/.test(t))
+    add("call_stay_on_line", 78, 0.85, "'Call mat kaato, line par raho' kaha ja raha hai — thag tumhe sochne/verify karne ka mauka nahi dena chahta. Call kaatna hi sahi hai.");
+  if (/(kisi ko mat bata|ghar walo ko mat|secret rakho|confidential hai|don't tell)/.test(t))
+    add("call_secrecy", 75, 0.85, "'Kisi ko mat batao' kaha ja raha hai — asli adhikari/bank aisa kabhi nahi kehta. Ghar walo ko batao.");
+  if (/(video call (par|me) (raho|aao)|camera on (rakho|karo)|skype par|whatsapp video)/.test(t) && /(police|cbi|officer|arrest|case|customs|inspector)/.test(t))
+    add("call_video_custody", 90, 0.9, "Video call par 'hirasat' jaisa mahaul banaya ja raha hai — ye digital-arrest scam hai. Call kaato, 1930 par report karo.");
+  if (/(press 9|9 dabao|press 1|1 dabao|ivr|extension number)/.test(t) && /(trai|sim|bank|customs|police|officer|parcel)/.test(t))
+    add("call_ivr_routing", 65, 0.75, "IVR jaisa 'number dabao' wala setup hai taaki call asli lage — nakli call centre me ye aam hai.");
+  if (/(safe account|surakshit account|verification account|escrow|refundable deposit|security deposit).{0,50}(transfer|bhejo|bhej do|send|jama)/.test(t) || /(paise|amount|rakam).{0,40}(safe account|verification ke liye).{0,30}(bhejo|transfer)/.test(t))
+    add("call_safe_account", 92, 0.92, "'Safe/verification account' me paise bhejne ko kaha ja raha hai — aisa koi account nahi hota, paise seedha thag ko jayenge.");
+  const base = checkScamText(text);
+  const seen = new Set(base.signals.map((s) => s.kind));
+  return evaluateRisk([...base.signals, ...extra.filter((s) => !seen.has(s.kind))]);
 }

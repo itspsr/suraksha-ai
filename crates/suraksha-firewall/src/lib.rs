@@ -26,6 +26,7 @@ pub mod connections;
 pub mod exposure;
 pub mod rules;
 pub mod wifi;
+pub mod wifi_guard;
 
 pub use blocklist::{
     check_ip_or_domain, fetch_blocklist, fetch_default_blocklist, normalize_domain,
@@ -40,8 +41,9 @@ pub use exposure::{
 };
 pub use rules::{
     apply_rule, delete_rule, netsh_add_command, netsh_command_string, netsh_delete_command,
-    safe_defaults_description, Direction, FirewallRule, Protocol, RuleAction, RuleStore,
-    SAFE_DEFAULTS,
+    pf_rule_line, platform_add_command, platform_delete_command, safe_defaults_description,
+    safe_defaults_description_for, Direction, FirewallRule, PlatformFirewallCommand, Protocol,
+    RuleAction, RuleStore, SAFE_DEFAULTS,
 };
 pub use wifi::{
     classify_wifi_security, current_wifi, parse_netsh_wlan_interfaces, parse_nmcli_wifi,

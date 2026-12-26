@@ -32,7 +32,10 @@ pub use config::ProtectedFoldersConfig;
 pub use persistence::{diff_snapshots, PersistenceSnapshot};
 pub use process::{classify_command_line, list_processes, scan_processes, ProcessFlag, ProcessInfo};
 pub use ransomware::{entropy, is_ransom_note_name, RansomwareConfig, RansomwareDetector};
-pub use startup::{read_startup_entries, StartupEntry, StartupReport, StartupSource};
+pub use startup::{
+    parse_crontab, read_startup_entries, startup_folders_for, StartupEntry, StartupReport,
+    StartupScope, StartupSource,
+};
 pub use tasks::{parse_schtasks_csv, query_scheduled_tasks, ScheduledTask};
 pub use watcher::{FileEvent, FileEventKind, FileWatcher, TimedFileEvent};
 

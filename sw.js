@@ -1,10 +1,10 @@
 /*
- * SurakshaAI service worker — v0.3.0
+ * SurakshaAI service worker — v0.4.0
  * Caches the app shell so the scam checker, guides and emergency
  * section keep working offline. No tracking, no data collection:
  * only same-origin GET requests for our own static files are cached.
  */
-var CACHE = "suraksha-ai-v0.3.0";
+var CACHE = "suraksha-ai-v0.4.0";
 var APP_SHELL = [
   ".",
   "index.html",
@@ -12,6 +12,8 @@ var APP_SHELL = [
   "privacy.html",
   "style.css",
   "checker.js",
+  "tools-scam-ai.js",
+  "i18n.js",
   "extras.js",
   "pwa.js",
   "manifest.webmanifest",

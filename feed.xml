@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>SurakshaAI — Free AI Antivirus + India Scam Shield</title>
+    <link>https://itspsr.github.io/suraksha-ai/</link>
+    <description>Release and update announcements for SurakshaAI, the free open-source AI antivirus, firewall and India scam shield for Windows, macOS, Linux, Ubuntu, Kali, Android and iOS.</description>
+    <language>en-in</language>
+    <atom:link href="https://itspsr.github.io/suraksha-ai/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>SurakshaAI v0.4.0 — Top 50 features and premium website</title>
+      <link>https://itspsr.github.io/suraksha-ai/</link>
+      <guid isPermaLink="true">https://itspsr.github.io/suraksha-ai/#v0.4.0</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 +0530</pubDate>
+      <description>All 50 features mapped honestly (32 included, 11 guide-companion, 7 config-roadmap): scam-number checker, UPI verifier, QR unmasker, download guard, ransomware rollback snapshots, APK analyzer, DNS shield, offline assistant, scam simulator, Hindi voice and senior mode, family sync, dukaan mode and 6 languages. Fully English premium website with working on-device checker. Free and MIT open source; core safety is never paywalled.</description>
+    </item>
+    <item>
+      <title>SurakshaAI v0.3.0 — Cross-platform: Windows, macOS, Linux, Ubuntu, Kali + Android/iOS companion</title>
+      <link>https://itspsr.github.io/suraksha-ai/</link>
+      <guid isPermaLink="true">https://itspsr.github.io/suraksha-ai/#v0.3.0</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 +0530</pubDate>
+      <description>Full desktop app for Windows, macOS, Linux, Ubuntu and Kali, plus an installable companion PWA for Android and iOS with offline checker, guides and emergency mode. Top 10 features added: Family Shield, WhatsApp/SMS auto-check, fake payment screenshot detector, call scam shield, password vault with breach alert, USB auto-scan, Wi-Fi guard, app permission audit, digital-arrest live guide and one-tap emergency mode.</description>
+    </item>
+    <item>
+      <title>SurakshaAI launches — free open-source AI antivirus with India scam shield</title>
+      <link>https://github.com/itspsr/suraksha-ai</link>
+      <guid isPermaLink="true">https://github.com/itspsr/suraksha-ai#launch</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 +0530</pubDate>
+      <description>SurakshaAI is live: a free, MIT-licensed, local-first AI antivirus and firewall that also checks SMS, WhatsApp messages, links, QR codes and UPI IDs for India-specific scams in English and Hindi/Hinglish. It works alongside Windows Defender, never auto-deletes (encrypted quarantine first), and gives one 0-100 risk score with a plain-language reason.</description>
+    </item>
+  </channel>
+</rss>

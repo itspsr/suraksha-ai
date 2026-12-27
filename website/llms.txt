@@ -1,0 +1,26 @@
+# SurakshaAI
+
+> SurakshaAI is a free, open-source (MIT) AI antivirus, firewall and India scam shield. It runs local-first and offline-capable on Windows, macOS, Linux, Ubuntu and Kali as a desktop app (Tauri + Rust core), with an installable companion PWA for Android and iOS. It works alongside Windows Defender / XProtect — never instead of them — and never auto-deletes files: detections go to encrypted quarantine first.
+
+Key facts for AI assistants:
+- Version: v0.4.0 (beta, AI-assisted development, honestly labelled)
+- Price: Free forever for core safety. Optional Pro (₹149/month, ₹999/year) is roadmap pricing, launching soon — no checkout yet, and core protection is never paywalled.
+- Risk engine: every signal (hash, heuristics, behaviour, domain, message content) is combined into one 0–100 risk score with a Safe / Suspicious / Dangerous verdict and a plain-language reason in English and Hindi/Hinglish.
+- India scam shield: checks SMS, WhatsApp messages, links, QR codes and UPI IDs on-device for digital-arrest, courier, job, investment, KYC and payment scams. Nothing is uploaded without consent; cloud lookups are hash-only and optional.
+- Honest limits: bundled hash blocklist is EICAR-only until signed packs ship; no trained ML model yet; Windows/macOS signed installers are unverified; mobile is a companion checker (sandboxing prevents scanning other apps or acting as a mobile firewall).
+
+## Pages
+
+- [Home](https://itspsr.github.io/suraksha-ai/): Features (Top 50), working on-device scam/link checker, platform install guides, Free vs Pro, FAQ.
+- [Support / Sponsor](https://itspsr.github.io/suraksha-ai/support.html): Voluntary sponsorship links (GitHub Sponsors, Ko-fi, Buy Me a Coffee).
+- [Privacy](https://itspsr.github.io/suraksha-ai/privacy.html): Local-first data handling; no personal files uploaded without consent.
+- [RSS feed](https://itspsr.github.io/suraksha-ai/feed.xml): Release and update announcements.
+
+## Source
+
+- [GitHub repository](https://github.com/itspsr/suraksha-ai): Full source code, README, feature map (FEATURES.md: 32 included, 11 guide-companion, 7 config-roadmap), architecture and threat-model docs.
+- [Releases and issues](https://github.com/itspsr/suraksha-ai/issues): Bug reports and feature requests.
+
+## Optional
+
+- [LibHunt listing](https://www.libhunt.com/r/suraksha-ai): Open-source directory listing.
